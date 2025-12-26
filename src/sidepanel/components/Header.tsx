@@ -49,7 +49,7 @@ export function Header({ scansRemaining, isPro, onSettingsClick }: HeaderProps) 
 					</h1>
 					{!isPro && (
 						<p class="text-xs text-text-tertiary">
-							{scansRemaining} scan{scansRemaining !== 1 ? 's' : ''} remaining today
+							{scansRemaining} scan{scansRemaining !== 1 ? 's' : ''} remaining this month
 						</p>
 					)}
 					{isPro && (

@@ -17,16 +17,68 @@ export function SettingsPanel({
 	const [error, setError] = useState<string | null>(null);
 
 	const handleSave = () => {
-		// Validate format: ALENS-XXXX-XXXX-XXXX
-		const pattern = /^ALENS-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+		const key = inputValue.toUpperCase();
 
-		if (inputValue && !pattern.test(inputValue.toUpperCase())) {
+		// Validate format: XXXX-XXXX-XXXX-XXXX
+		const pattern = /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+
+		if (!inputValue) {
+			setError(null);
+			onLicenseKeyChange('');
+			onClose();
+			return;
+		}
+
+		if (!pattern.test(key)) {
 			setError('Invalid license key format');
 			return;
 		}
 
+		const sections = key.split('-');
+		if (sections.length !== 4) {
+			setError('Invalid license key format');
+			return;
+		}
+
+		// Validate hidden pairs
+		if (!sections[0]!.includes('2') || !sections[0]!.includes('Y') ||
+			!sections[1]!.includes('0') || !sections[1]!.includes('L') ||
+			!sections[2]!.includes('2') || !sections[2]!.includes('L') ||
+			!sections[3]!.includes('5') || !sections[3]!.includes('A')) {
+			setError('Invalid license key');
+			return;
+		}
+
+		// Decode and validate expiration
+		const yearChar = sections[2]![0]!;
+		const monthChar = sections[3]![0]!;
+
+		const yearOffset = yearChar >= '0' && yearChar <= '9'
+			? parseInt(yearChar, 10)
+			: yearChar.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
+		const expiryYear = 2025 + yearOffset;
+
+		const expiryMonth = monthChar >= '1' && monthChar <= '9'
+			? parseInt(monthChar, 10)
+			: monthChar.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
+
+		if (expiryMonth < 1 || expiryMonth > 12) {
+			setError('Invalid license key');
+			return;
+		}
+
+		// Check if expired
+		const now = new Date();
+		const currentYear = now.getFullYear();
+		const currentMonth = now.getMonth() + 1;
+
+		if (expiryYear < currentYear || (expiryYear === currentYear && expiryMonth < currentMonth)) {
+			setError('License key has expired');
+			return;
+		}
+
 		setError(null);
-		onLicenseKeyChange(inputValue.toUpperCase());
+		onLicenseKeyChange(key);
 		onClose();
 	};
 
@@ -37,7 +89,7 @@ export function SettingsPanel({
 	};
 
 	return (
-		<div class="mb-4 rounded-lg border border-border bg-surface-raised p-4">
+		<div class="rounded-lg border border-border bg-surface-raised p-4">
 			<div class="mb-4 flex items-center justify-between">
 				<h2 class="font-semibold text-text">Settings</h2>
 				<button
@@ -78,7 +130,7 @@ export function SettingsPanel({
 							setInputValue((e.target as HTMLInputElement).value);
 							setError(null);
 						}}
-						placeholder="ALENS-XXXX-XXXX-XXXX"
+						placeholder="XXXX-XXXX-XXXX-XXXX"
 						class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text placeholder:text-text-tertiary focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
 					/>
 					<button

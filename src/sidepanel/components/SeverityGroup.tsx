@@ -71,7 +71,7 @@ export function SeverityGroup({
 					</span>
 				</div>
 				<svg
-					class={`h-5 w-5 text-text-tertiary transition-transform ${
+					class={`h-5 w-5 text-text-tertiary transition-transform duration-200 ${
 						isExpanded ? 'rotate-180' : ''
 					}`}
 					viewBox="0 0 20 20"
@@ -86,7 +86,7 @@ export function SeverityGroup({
 				</svg>
 			</button>
 
-			{isExpanded && (
+			<div class="grid transition-all duration-200 ease-in-out" style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }}><div class="overflow-hidden">{ (
 				<ul class="mt-2 space-y-2 pl-5">
 					{violations.map((violation) => (
 						<li key={violation.id}>
@@ -97,7 +97,7 @@ export function SeverityGroup({
 						</li>
 					))}
 				</ul>
-			)}
+			)}</div></div>
 		</div>
 	);
 }

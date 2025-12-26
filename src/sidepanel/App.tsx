@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useState, useEffect } from 'preact/hooks';
 import { useScanner } from './hooks/useScanner';
 import { useStorage } from './hooks/useStorage';
 import { Header } from './components/Header';
@@ -25,6 +25,30 @@ export function App() {
 		isLoading,
 	} = useStorage();
 
+	// Clear highlights when side panel closes
+	useEffect(() => {
+		const handleVisibilityChange = async () => {
+			if (document.visibilityState === 'hidden') {
+				console.log('[A11y Lens] Side panel becoming hidden, clearing highlights');
+				try {
+					const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+					if (tab?.id) {
+						await chrome.tabs.sendMessage(tab.id, { type: 'CLEAR_HIGHLIGHT' });
+						console.log('[A11y Lens] Sent CLEAR_HIGHLIGHT message');
+					}
+				} catch (error) {
+					console.log('[A11y Lens] Could not clear highlights:', error);
+				}
+			}
+		};
+
+		document.addEventListener('visibilitychange', handleVisibilityChange);
+
+		return () => {
+			document.removeEventListener('visibilitychange', handleVisibilityChange);
+		};
+	}, []);
+
 	const handleScan = async () => {
 		if (!canScan) return;
 		await incrementScanCount();
@@ -38,7 +62,10 @@ export function App() {
 	if (isLoading) {
 		return (
 			<div class="flex min-h-screen items-center justify-center bg-surface">
-				<div class="h-6 w-6 animate-spin rounded-full border-2 border-primary-600 border-t-transparent" />
+				<div class="h-6 w-6 animate-spin rounded-full border-2 border-primary-600 border-t-transparent"
+				role="status"
+				aria-label="Loading extension"
+			/>
 			</div>
 		);
 	}
@@ -53,12 +80,14 @@ export function App() {
 
 			{/* Settings Panel (expandable) */}
 			{showSettings && (
-				<SettingsPanel
-					licenseKey={licenseKey}
-					onLicenseKeyChange={setLicenseKey}
-					onClose={() => setShowSettings(false)}
-					isPro={isPro}
-				/>
+				<div class="mb-4 animate-fadeIn">
+					<SettingsPanel
+						licenseKey={licenseKey}
+						onLicenseKeyChange={setLicenseKey}
+						onClose={() => setShowSettings(false)}
+						isPro={isPro}
+					/>
+				</div>
 			)}
 
 			{/* Upgrade Banner */}

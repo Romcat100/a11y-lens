@@ -19,17 +19,17 @@ export function UpgradeBanner({ scansRemaining, onUpgradeClick }: UpgradeBannerP
 			{isBlocked ? (
 				<>
 					<p class="font-semibold text-critical">
-						Daily scan limit reached
+						Monthly scan limit reached
 					</p>
 					<p class="mt-1 text-sm text-critical/80">
-						You've used all 3 free scans for today. Upgrade to Pro for
+						You've used all 5 free scans this month. Upgrade to Pro for
 						unlimited scanning.
 					</p>
 				</>
 			) : (
 				<>
 					<p class="font-semibold text-amber-800">
-						1 scan remaining today
+						1 scan remaining this month
 					</p>
 					<p class="mt-1 text-sm text-amber-700">
 						Upgrade to Pro for unlimited scans.

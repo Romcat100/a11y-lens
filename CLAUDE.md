@@ -25,6 +25,12 @@ Chrome extension for accessibility scanning.
 - @ alias for src/ imports
 - Minimize dependencies - ask before adding
 
+## Build
+
+- Always run `npm run build` after making code changes
+- Extension loads from dist/ not src/
+- Changes won't appear until built and extension reloaded
+
 ## Cross-Platform
 
 - No shell-specific commands

@@ -28,7 +28,7 @@ export function IssueCard({ violation, onHighlight }: IssueCardProps) {
 					</p>
 				</div>
 				<svg
-					class={`mt-0.5 h-5 w-5 flex-shrink-0 text-text-tertiary transition-transform ${
+					class={`mt-0.5 h-5 w-5 flex-shrink-0 text-text-tertiary transition-transform duration-200 ${
 						isExpanded ? 'rotate-180' : ''
 					}`}
 					viewBox="0 0 20 20"
@@ -44,7 +44,7 @@ export function IssueCard({ violation, onHighlight }: IssueCardProps) {
 			</button>
 
 			{/* Expanded content */}
-			{isExpanded && (
+			<div class="grid transition-all duration-200 ease-in-out" style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }}><div class="overflow-hidden">{ (
 				<div class="border-t border-border px-3 pb-3 pt-2">
 					{/* Description */}
 					<p class="text-sm text-text-secondary">
@@ -52,18 +52,57 @@ export function IssueCard({ violation, onHighlight }: IssueCardProps) {
 					</p>
 
 					{/* How to fix */}
-					{violation.nodes[0]?.failureSummary && (
-						<div class="mt-3">
-							<p class="text-xs font-semibold uppercase tracking-wide text-text-tertiary">
-								How to fix
-							</p>
-							<p class="mt-1 text-sm text-text-secondary">
-								{violation.nodes[0].failureSummary
-									.replace(/^Fix any of the following:\s*/i, '')
-									.replace(/^Fix all of the following:\s*/i, '')}
-							</p>
-						</div>
-					)}
+					{violation.nodes[0]?.failureSummary && (() => {
+						const fullSummary = violation.nodes[0].failureSummary;
+
+						// Parse sections by splitting on "Fix all/any of the following:"
+						const sections: Array<{ type: 'all' | 'any'; items: string[] }> = [];
+						const lines = fullSummary.split('\n').map(line => line.trim()).filter(line => line);
+
+						let currentSection: { type: 'all' | 'any'; items: string[] } | null = null;
+
+						for (const line of lines) {
+							if (/^Fix all of the following:?\s*$/i.test(line)) {
+								if (currentSection) sections.push(currentSection);
+								currentSection = { type: 'all', items: [] };
+							} else if (/^Fix any of the following:?\s*$/i.test(line)) {
+								if (currentSection) sections.push(currentSection);
+								currentSection = { type: 'any', items: [] };
+							} else if (line) {
+								// If we haven't started a section yet, create a default one
+								if (!currentSection) {
+									// Check if the full summary starts with a fix prefix
+									if (/^Fix all of the following:/i.test(fullSummary)) {
+										currentSection = { type: 'all', items: [] };
+									} else if (/^Fix any of the following:/i.test(fullSummary)) {
+										currentSection = { type: 'any', items: [] };
+									} else {
+										currentSection = { type: 'any', items: [] };
+									}
+								}
+								currentSection.items.push(line);
+							}
+						}
+
+						if (currentSection) sections.push(currentSection);
+
+						return (
+							<div class="mt-3 space-y-3">
+								{sections.map((section, sectionIdx) => (
+									<div key={sectionIdx}>
+										<p class="text-sm font-semibold text-text-secondary">
+											{section.type === 'all' ? 'Fix all of the following:' : 'Fix any of the following:'}
+										</p>
+										<ul class="mt-1 list-disc space-y-1 pl-5 text-sm text-text-secondary">
+											{section.items.map((item, itemIdx) => (
+												<li key={itemIdx}>{item}</li>
+											))}
+										</ul>
+									</div>
+								))}
+							</div>
+						);
+					})()}
 
 					{/* Affected elements */}
 					<div class="mt-3">
@@ -130,7 +169,7 @@ export function IssueCard({ violation, onHighlight }: IssueCardProps) {
 						</svg>
 					</a>
 				</div>
-			)}
+			)}</div></div>
 		</div>
 	);
 }
