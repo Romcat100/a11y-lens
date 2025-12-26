@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>A11y Lens | Professional Accessibility Scanner for Chrome</title>
+	<style>
+		:root {
+			/* Primary blue palette - practical tone */
+			--primary-500: oklch(0.58 0.11 240);
+			--primary-600: oklch(0.50 0.13 240);
+			--primary-700: oklch(0.43 0.12 240);
+
+			/* Severity colors */
+			--critical: oklch(0.52 0.20 20);
+			--serious: oklch(0.60 0.18 40);
+			--moderate: oklch(0.68 0.13 80);
+			--minor: oklch(0.52 0.01 250);
+
+			/* Surfaces & Text */
+			--surface: oklch(0.99 0 0);
+			--surface-raised: oklch(0.975 0.002 250);
+			--surface-sunken: oklch(0.96 0.005 250);
+			--text: oklch(0.18 0.01 250);
+			--text-secondary: oklch(0.42 0.01 250);
+			--text-tertiary: oklch(0.58 0.005 250);
+			--border: oklch(0.88 0.005 250);
+		}
+
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+		}
+
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+			background-color: var(--surface);
+			color: var(--text);
+			line-height: 1.6;
+			-webkit-font-smoothing: antialiased;
+		}
+
+		.container {
+			max-width: 1200px;
+			margin: 0 auto;
+			padding: 0 2rem;
+		}
+
+		/* Header */
+		header {
+			padding: 2rem 0;
+			border-bottom: 1px solid var(--border);
+		}
+
+		.logo {
+			font-weight: 700;
+			font-size: 1.25rem;
+			color: var(--text);
+			display: flex;
+			align-items: center;
+			gap: 0.625rem;
+			text-decoration: none;
+		}
+
+		.logo-icon {
+			width: 32px;
+			height: 32px;
+			background: var(--primary-600);
+			border-radius: 8px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			color: white;
+			font-weight: 800;
+			font-size: 1.125rem;
+		}
+
+		/* Hero Section */
+		.hero {
+			padding: 5rem 0 4rem;
+			max-width: 720px;
+		}
+
+		h1 {
+			font-size: 3rem;
+			font-weight: 700;
+			line-height: 1.15;
+			margin-bottom: 1.25rem;
+			letter-spacing: -0.02em;
+		}
+
+		.hero p {
+			font-size: 1.125rem;
+			color: var(--text-secondary);
+			margin-bottom: 2rem;
+		}
+
+		/* Buttons */
+		.btn {
+			display: inline-flex;
+			align-items: center;
+			padding: 0.875rem 1.75rem;
+			border-radius: 8px;
+			font-weight: 600;
+			font-size: 0.9375rem;
+			text-decoration: none;
+			transition: all 0.15s ease;
+			gap: 0.5rem;
+		}
+
+		.btn-primary {
+			background-color: var(--primary-600);
+			color: white;
+		}
+
+		.btn-primary:hover {
+			background-color: var(--primary-700);
+		}
+
+		/* Features */
+		.features {
+			padding: 4rem 0;
+		}
+
+		.section-title {
+			font-size: 0.8125rem;
+			font-weight: 600;
+			text-transform: uppercase;
+			letter-spacing: 0.05em;
+			color: var(--text-tertiary);
+			margin-bottom: 2rem;
+		}
+
+		.features-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+			gap: 1.5rem;
+		}
+
+		.feature-card {
+			background: var(--surface-raised);
+			padding: 2rem;
+			border-radius: 8px;
+			border: 1px solid var(--border);
+		}
+
+		.feature-card h3 {
+			margin-bottom: 0.5rem;
+			font-size: 1.0625rem;
+			font-weight: 600;
+		}
+
+		.feature-card p {
+			color: var(--text-secondary);
+			font-size: 0.9375rem;
+		}
+
+		.severity-badge {
+			display: inline-block;
+			width: 8px;
+			height: 8px;
+			border-radius: 2px;
+			margin-right: 0.375rem;
+		}
+
+		.badge-critical { background: var(--critical); }
+		.badge-serious { background: var(--serious); }
+		.badge-moderate { background: var(--moderate); }
+		.badge-minor { background: var(--minor); }
+
+		/* Specs */
+		.specs {
+			padding: 4rem 0;
+			background: var(--surface-sunken);
+			margin: 4rem -2rem 0;
+			padding-left: 2rem;
+			padding-right: 2rem;
+		}
+
+		.specs-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+			gap: 2rem;
+		}
+
+		.spec-item h4 {
+			font-size: 0.875rem;
+			font-weight: 600;
+			color: var(--text-tertiary);
+			margin-bottom: 0.25rem;
+			text-transform: uppercase;
+			letter-spacing: 0.03em;
+		}
+
+		.spec-item p {
+			font-size: 1rem;
+			font-weight: 600;
+		}
+
+		footer {
+			padding: 3rem 0;
+			text-align: center;
+			color: var(--text-tertiary);
+			font-size: 0.875rem;
+		}
+
+		@media (max-width: 768px) {
+			h1 { font-size: 2rem; }
+			.hero { padding: 3rem 0 2rem; }
+		}
+	</style>
+</head>
+<body>
+
+	<div class="container">
+		<header>
+			<a href="#" class="logo">
+				<div class="logo-icon">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="color: white;">
+						<circle cx="10" cy="10" r="6" stroke="currentColor" stroke-width="2" fill="none"/>
+						<path d="M14.5 14.5L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+						<path d="M7 10L9 12L13 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+					</svg>
+				</div>
+				A11y Lens
+			</a>
+		</header>
+
+		<section class="hero">
+			<h1>Professional accessibility scanner for Chrome</h1>
+			<p>A11y Lens scans web pages for WCAG violations using axe-core, displays results in Chrome's Side Panel, and highlights issues directly on the page with severity-coded outlines.</p>
+			<a href="#" class="btn btn-primary">
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+				Add to Chrome
+			</a>
+		</section>
+
+		<section class="features">
+			<div class="section-title">Core Features</div>
+			<div class="features-grid">
+				<div class="feature-card">
+					<h3>WCAG 2.1 AA / 2.2 AA</h3>
+					<p>Scan pages against WCAG 2.1 AA or WCAG 2.2 AA conformance levels using axe-core accessibility testing engine.</p>
+				</div>
+				<div class="feature-card">
+					<h3>Chrome Side Panel</h3>
+					<p>Results display in Chrome's native Side Panel interface, keeping your workflow uninterrupted while you inspect violations.</p>
+				</div>
+				<div class="feature-card">
+					<h3>Visual highlighting</h3>
+					<p>All violations are outlined on the page with color-coded borders. Click any violation to scroll to it and see it pulse.</p>
+				</div>
+				<div class="feature-card">
+					<h3>Severity grouping</h3>
+					<p>Violations organized by impact level:
+						<span class="severity-badge badge-critical"></span>Critical,
+						<span class="severity-badge badge-serious"></span>Serious,
+						<span class="severity-badge badge-moderate"></span>Moderate,
+						<span class="severity-badge badge-minor"></span>Minor
+					</p>
+				</div>
+				<div class="feature-card">
+					<h3>Expandable details</h3>
+					<p>Each violation card expands to show affected elements, WCAG criteria, impact level, and remediation guidance.</p>
+				</div>
+				<div class="feature-card">
+					<h3>Freemium model</h3>
+					<p>3 free scans per day. Upgrade to Pro with a license key for unlimited scans and support development.</p>
+				</div>
+			</div>
+		</section>
+	</div>
+
+	<div class="specs">
+		<div class="container">
+			<div class="section-title">Technical Specifications</div>
+			<div class="specs-grid">
+				<div class="spec-item">
+					<h4>Engine</h4>
+					<p>axe-core</p>
+				</div>
+				<div class="spec-item">
+					<h4>Platform</h4>
+					<p>Chrome Extension (Manifest V3)</p>
+				</div>
+				<div class="spec-item">
+					<h4>Interface</h4>
+					<p>Chrome Side Panel</p>
+				</div>
+				<div class="spec-item">
+					<h4>Framework</h4>
+					<p>Preact + TypeScript</p>
+				</div>
+				<div class="spec-item">
+					<h4>Build Tool</h4>
+					<p>Vite</p>
+				</div>
+				<div class="spec-item">
+					<h4>Standards</h4>
+					<p>WCAG 2.1/2.2 AA</p>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="container">
+		<footer>
+			<p>&copy; 2025 A11y Lens. Built for accessible web development.</p>
+		</footer>
+	</div>
+
+</body>
+</html>

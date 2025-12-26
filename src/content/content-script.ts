@@ -1,0 +1,258 @@
+/**
+ * A11y Lens - Content Script
+ *
+ * Runs in the context of web pages.
+ * Responsibilities:
+ * - Execute axe-core accessibility scans
+ * - Highlight all violations with severity-colored outlines
+ * - Scroll to specific elements when clicked
+ */
+
+import axe from 'axe-core';
+import type {
+	SidePanelMessage,
+	ContentScriptMessage,
+	WcagLevel,
+} from '@/lib/messages';
+import type { AxeResults } from 'axe-core';
+
+// All highlight overlays currently on the page
+const highlightOverlays: HTMLElement[] = [];
+
+// Severity color mapping (excluding null from ImpactValue)
+type Severity = 'critical' | 'serious' | 'moderate' | 'minor';
+const SEVERITY_COLORS: Record<Severity, string> = {
+	critical: 'oklch(0.55 0.22 25)', // red
+	serious: 'oklch(0.62 0.20 45)', // orange
+	moderate: 'oklch(0.70 0.15 85)', // amber
+	minor: 'oklch(0.55 0.02 250)', // gray
+};
+
+// WCAG tag mapping
+const WCAG_TAGS: Record<WcagLevel, string[]> = {
+	wcag21aa: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
+	wcag22aa: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+};
+
+// Listen for messages from service worker
+chrome.runtime.onMessage.addListener(
+	(
+		message: SidePanelMessage | { type: 'PING' },
+		_sender,
+		sendResponse: (response: ContentScriptMessage | { type: 'PONG' }) => void
+	) => {
+		if (message.type === 'PING') {
+			sendResponse({ type: 'PONG' });
+			return;
+		}
+
+		handleMessage(message, sendResponse);
+		return true; // Keep channel open for async response
+	}
+);
+
+async function handleMessage(
+	message: SidePanelMessage,
+	sendResponse: (response: ContentScriptMessage) => void
+): Promise<void> {
+	switch (message.type) {
+		case 'SCAN_REQUEST':
+			await handleScan(message.wcagLevel, sendResponse);
+			break;
+
+		case 'HIGHLIGHT_ALL':
+			handleHighlightAll(message.results, sendResponse);
+			break;
+
+		case 'SCROLL_TO_ELEMENT':
+			handleScrollToElement(message.selector, sendResponse);
+			break;
+
+		case 'CLEAR_HIGHLIGHT':
+			clearAllHighlights();
+			sendResponse({ type: 'HIGHLIGHT_SUCCESS' });
+			break;
+	}
+}
+
+async function handleScan(
+	wcagLevel: WcagLevel,
+	sendResponse: (response: ContentScriptMessage) => void
+): Promise<void> {
+	try {
+		const results = await axe.run(document, {
+			runOnly: {
+				type: 'tag',
+				values: WCAG_TAGS[wcagLevel],
+			},
+			resultTypes: ['violations'],
+			iframes: true,
+			elementRef: false, // Don't include element references (can't serialize)
+		});
+
+		sendResponse({
+			type: 'SCAN_SUCCESS',
+			results,
+		});
+	} catch (error) {
+		sendResponse({
+			type: 'SCAN_ERROR',
+			error: error instanceof Error ? error.message : 'Scan failed',
+		});
+	}
+}
+
+function handleHighlightAll(
+	results: AxeResults,
+	sendResponse: (response: ContentScriptMessage) => void
+): void {
+	try {
+		// Clear existing highlights first
+		clearAllHighlights();
+
+		// Create highlights for all violations
+		for (const violation of results.violations) {
+			const severity = violation.impact ?? 'minor';
+
+			for (const node of violation.nodes) {
+				const selector = node.target[0];
+				if (typeof selector !== 'string') continue;
+
+				const element = document.querySelector(selector);
+				if (!element) continue;
+
+				const overlay = createHighlightOverlay(element, severity, selector);
+				highlightOverlays.push(overlay);
+				document.body.appendChild(overlay);
+			}
+		}
+
+		sendResponse({ type: 'HIGHLIGHT_SUCCESS' });
+	} catch (error) {
+		sendResponse({
+			type: 'HIGHLIGHT_ERROR',
+			error: error instanceof Error ? error.message : 'Highlight all failed',
+		});
+	}
+}
+
+function handleScrollToElement(
+	selector: string,
+	sendResponse: (response: ContentScriptMessage) => void
+): void {
+	try {
+		const element = document.querySelector(selector);
+		if (!element) {
+			sendResponse({
+				type: 'HIGHLIGHT_ERROR',
+				error: `Element not found: ${selector}`,
+			});
+			return;
+		}
+
+		// Remove pulse from all overlays
+		for (const overlay of highlightOverlays) {
+			overlay.classList.remove('a11y-lens-active');
+		}
+
+		// Add pulse to the clicked overlay
+		const targetOverlay = highlightOverlays.find(
+			(overlay) => overlay.dataset.selector === selector
+		);
+		if (targetOverlay) {
+			targetOverlay.classList.add('a11y-lens-active');
+		}
+
+		// Scroll element into view
+		element.scrollIntoView({
+			behavior: 'smooth',
+			block: 'center',
+			inline: 'center',
+		});
+
+		sendResponse({ type: 'HIGHLIGHT_SUCCESS' });
+	} catch (error) {
+		sendResponse({
+			type: 'HIGHLIGHT_ERROR',
+			error: error instanceof Error ? error.message : 'Scroll failed',
+		});
+	}
+}
+
+function createHighlightOverlay(
+	element: Element,
+	severity: Severity,
+	selector: string
+): HTMLElement {
+	const rect = element.getBoundingClientRect();
+	const scrollX = window.scrollX;
+	const scrollY = window.scrollY;
+	const color = SEVERITY_COLORS[severity];
+
+	const overlay = document.createElement('div');
+	overlay.className = 'a11y-lens-highlight';
+	overlay.dataset.severity = severity;
+	overlay.dataset.selector = selector;
+	overlay.style.cssText = `
+		position: absolute;
+		top: ${rect.top + scrollY - 4}px;
+		left: ${rect.left + scrollX - 4}px;
+		width: ${rect.width + 8}px;
+		height: ${rect.height + 8}px;
+		border: 4px solid ${color};
+		border-radius: 4px;
+		background: transparent;
+		pointer-events: none;
+		z-index: 2147483647;
+		box-sizing: border-box;
+	`;
+
+	return overlay;
+}
+
+function clearAllHighlights(): void {
+	for (const overlay of highlightOverlays) {
+		overlay.remove();
+	}
+	highlightOverlays.length = 0;
+}
+
+// Inject CSS animation
+const style = document.createElement('style');
+style.textContent = `
+	@keyframes a11y-lens-pulse {
+		0%, 100% {
+			opacity: 1;
+		}
+		50% {
+			opacity: 0.35;
+		}
+	}
+
+	.a11y-lens-active {
+		animation: a11y-lens-pulse 1s ease-in-out infinite !important;
+	}
+`;
+document.head.appendChild(style);
+
+// Update highlight positions on scroll/resize
+function updateAllHighlightPositions(): void {
+	for (const overlay of highlightOverlays) {
+		const selector = overlay.dataset.selector;
+		if (!selector) continue;
+
+		const element = document.querySelector(selector);
+		if (!element) continue;
+
+		const rect = element.getBoundingClientRect();
+		overlay.style.top = `${rect.top + window.scrollY - 4}px`;
+		overlay.style.left = `${rect.left + window.scrollX - 4}px`;
+		overlay.style.width = `${rect.width + 8}px`;
+		overlay.style.height = `${rect.height + 8}px`;
+	}
+}
+
+window.addEventListener('scroll', updateAllHighlightPositions, { passive: true });
+window.addEventListener('resize', updateAllHighlightPositions, { passive: true });
+
+console.log('[A11y Lens] Content script loaded');

@@ -1,0 +1,109 @@
+import { useState } from 'preact/hooks';
+import { useScanner } from './hooks/useScanner';
+import { useStorage } from './hooks/useStorage';
+import { Header } from './components/Header';
+import { WcagToggle } from './components/WcagToggle';
+import { ScanButton } from './components/ScanButton';
+import { SettingsPanel } from './components/SettingsPanel';
+import { EmptyState } from './components/EmptyState';
+import { SuccessState } from './components/SuccessState';
+import { ResultsPanel } from './components/ResultsPanel';
+import { UpgradeBanner } from './components/UpgradeBanner';
+import type { WcagLevel } from '@/lib/messages';
+
+export function App() {
+	const [wcagLevel, setWcagLevel] = useState<WcagLevel>('wcag21aa');
+	const [showSettings, setShowSettings] = useState(false);
+	const { state, scan, highlightElement } = useScanner();
+	const {
+		scansRemaining,
+		licenseKey,
+		isPro,
+		canScan,
+		incrementScanCount,
+		setLicenseKey,
+		isLoading,
+	} = useStorage();
+
+	const handleScan = async () => {
+		if (!canScan) return;
+		await incrementScanCount();
+		await scan(wcagLevel);
+	};
+
+	const isScanning = state.status === 'scanning';
+	const results = state.status === 'success' ? state.results : null;
+	const hasViolations = results !== null && results.violations.length > 0;
+
+	if (isLoading) {
+		return (
+			<div class="flex min-h-screen items-center justify-center bg-surface">
+				<div class="h-6 w-6 animate-spin rounded-full border-2 border-primary-600 border-t-transparent" />
+			</div>
+		);
+	}
+
+	return (
+		<div class="min-h-screen bg-surface p-4">
+			<Header
+				scansRemaining={scansRemaining}
+				isPro={isPro}
+				onSettingsClick={() => setShowSettings(!showSettings)}
+			/>
+
+			{/* Settings Panel (expandable) */}
+			{showSettings && (
+				<SettingsPanel
+					licenseKey={licenseKey}
+					onLicenseKeyChange={setLicenseKey}
+					onClose={() => setShowSettings(false)}
+					isPro={isPro}
+				/>
+			)}
+
+			{/* Upgrade Banner */}
+			{!isPro && (
+				<UpgradeBanner
+					scansRemaining={scansRemaining}
+					onUpgradeClick={() => {}}
+				/>
+			)}
+
+			{/* WCAG Toggle */}
+			<WcagToggle
+				value={wcagLevel}
+				onChange={setWcagLevel}
+				disabled={isScanning}
+			/>
+
+			{/* Scan Button */}
+			<ScanButton
+				onClick={handleScan}
+				isScanning={isScanning}
+				disabled={!canScan}
+			/>
+
+			{/* Error State */}
+			{state.status === 'error' && (
+				<div class="mb-4 rounded-xl border border-critical/20 bg-critical/10 p-4">
+					<p class="font-medium text-critical">Scan failed</p>
+					<p class="mt-1 text-sm text-critical/80">{state.error}</p>
+				</div>
+			)}
+
+			{/* Results */}
+			{state.status === 'idle' && <EmptyState />}
+
+			{results !== null && !hasViolations && (
+				<SuccessState wcagLevel={wcagLevel} />
+			)}
+
+			{results !== null && hasViolations && (
+				<ResultsPanel
+					results={results}
+					onHighlight={highlightElement}
+				/>
+			)}
+		</div>
+	);
+}
