@@ -22,7 +22,7 @@ export function UpgradeBanner({ scansRemaining, onUpgradeClick }: UpgradeBannerP
 						Monthly scan limit reached
 					</p>
 					<p class="mt-1 text-sm text-critical/80">
-						You've used all 5 free scans this month. Upgrade to Pro for
+						You've used all 10 free scans this month. Upgrade to Pro for
 						unlimited scanning.
 					</p>
 				</>

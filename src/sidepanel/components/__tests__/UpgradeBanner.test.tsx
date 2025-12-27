@@ -24,7 +24,7 @@ describe('UpgradeBanner', () => {
 
 		expect(screen.getByText('Monthly scan limit reached')).toBeInTheDocument();
 		expect(
-			screen.getByText(/you've used all 5 free scans this month/i)
+			screen.getByText(/you've used all 10 free scans this month/i)
 		).toBeInTheDocument();
 	});
 

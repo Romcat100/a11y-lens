@@ -67,7 +67,7 @@ describe('useStorage', () => {
 
 			expect(result.current.scanCount).toBe(0);
 			expect(result.current.licenseKey).toBe('');
-			expect(result.current.scansRemaining).toBe(5);
+			expect(result.current.scansRemaining).toBe(10);
 		});
 
 		it('should reset scan count if new month', async () => {
@@ -75,7 +75,7 @@ describe('useStorage', () => {
 
 			const store = (chrome.storage.local as any);
 			store._setStore({
-				_meta_c: 5,
+				_meta_c: 10,
 				_meta_d: '2025-06',
 				licenseKey: '',
 			});
@@ -191,7 +191,7 @@ describe('useStorage', () => {
 		it('should allow incrementing beyond free limit', async () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
-				_meta_c: 5,
+				_meta_c: 10,
 				_meta_d: '2025-06',
 			});
 
@@ -204,7 +204,7 @@ describe('useStorage', () => {
 			await result.current.incrementScanCount();
 
 			await waitFor(() => {
-				expect(result.current.scanCount).toBe(6);
+				expect(result.current.scanCount).toBe(11);
 			});
 		});
 
@@ -243,7 +243,7 @@ describe('useStorage', () => {
 			const { result } = renderHook(() => useStorage());
 
 			await waitFor(() => {
-				expect(result.current.scansRemaining).toBe(3);
+				expect(result.current.scansRemaining).toBe(8);
 				expect(result.current.canScan).toBe(true);
 				expect(result.current.isPro).toBe(false);
 			});
@@ -264,18 +264,18 @@ describe('useStorage', () => {
 			});
 		});
 
-		it('should be 5 when count is 0', async () => {
+		it('should be 10 when count is 0', async () => {
 			const { result } = renderHook(() => useStorage());
 
 			await waitFor(() => {
-				expect(result.current.scansRemaining).toBe(5);
+				expect(result.current.scansRemaining).toBe(10);
 			});
 		});
 
-		it('should be 0 when count is 5', async () => {
+		it('should be 0 when count is 10', async () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
-				_meta_c: 5,
+				_meta_c: 10,
 				_meta_d: '2025-06',
 			});
 
@@ -286,10 +286,10 @@ describe('useStorage', () => {
 			});
 		});
 
-		it('should be 1 when count is 4', async () => {
+		it('should be 1 when count is 9', async () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
-				_meta_c: 4,
+				_meta_c: 9,
 				_meta_d: '2025-06',
 			});
 
@@ -319,7 +319,7 @@ describe('useStorage', () => {
 		it('should not allow scanning when limit reached', async () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
-				_meta_c: 5,
+				_meta_c: 10,
 				_meta_d: '2025-06',
 			});
 
@@ -349,7 +349,7 @@ describe('useStorage', () => {
 		it('should not allow scanning for free users at limit', async () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
-				_meta_c: 6,
+				_meta_c: 11,
 				_meta_d: '2025-06',
 				licenseKey: '',
 			});
@@ -505,7 +505,7 @@ describe('useStorage', () => {
 			});
 
 			expect(result.current.scanCount).toBe(0);
-			expect(result.current.scansRemaining).toBe(5);
+			expect(result.current.scansRemaining).toBe(10);
 			expect(chrome.storage.local.set).toHaveBeenCalledWith({
 				_meta_c: 0,
 				_meta_d: '2025-06',
@@ -515,7 +515,7 @@ describe('useStorage', () => {
 		it('should preserve license key during reset', async () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
-				_meta_c: 5,
+				_meta_c: 10,
 				_meta_d: '2025-05',
 				licenseKey: 'PRESERVED-KEY',
 			});

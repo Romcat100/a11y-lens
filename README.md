@@ -13,7 +13,7 @@ Built with [axe-core](https://github.com/dequelabs/axe-core), the industry-stand
 - **Severity Grouping**: Violations organized by impact level (Critical, Serious, Moderate, Minor)
 - **Side Panel Interface**: Non-intrusive scanning experience using Chrome's side panel API
 - **Iframe Support**: Scans accessibility issues within iframes
-- **Free Tier**: 5 free scans per month for evaluation
+- **Free Tier**: 10 free scans per month for evaluation
 - **Pro Version**: Unlimited scans and exports ($12/month)
 
 ## Installation
@@ -109,7 +109,7 @@ A11y Lens is built as a Chrome Manifest V3 extension with the following structur
 
 A11y Lens uses a client-side license key system for the Pro version:
 
-- Free users get 5 scans per month (resets monthly)
+- Free users get 10 scans per month (resets monthly)
 - Pro license keys unlock unlimited scans and exports ($12/month)
 - License keys include an expiration date
 - Validation happens entirely in the extension (no server required)

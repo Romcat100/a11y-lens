@@ -13,7 +13,7 @@ const DEFAULT_DATA: StorageData = {
 	licenseKey: '',
 };
 
-const MAX_FREE_SCANS = 5;
+const MAX_FREE_SCANS = 10;
 
 export interface UseStorage {
 	scanCount: number;
