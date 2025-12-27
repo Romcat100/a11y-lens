@@ -1,0 +1,528 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { AxeResults, Result, NodeResult } from 'axe-core';
+
+// Mock axe-core before importing content script
+vi.mock('axe-core', () => ({
+	default: {
+		run: vi.fn(),
+	},
+}));
+
+describe('content-script', () => {
+	let messageListener: any;
+	let scrollListener: any;
+	let resizeListener: any;
+	let mockElements: Map<string, HTMLElement>;
+
+	// Helper to create mock element with getBoundingClientRect
+	const createMockElement = (tagName: string): HTMLElement => {
+		const element = document.createElement(tagName);
+		element.getBoundingClientRect = vi.fn(() => ({
+			top: 100,
+			left: 50,
+			width: 200,
+			height: 100,
+			bottom: 200,
+			right: 250,
+			x: 50,
+			y: 100,
+			toJSON: () => ({}),
+		}));
+		return element;
+	};
+
+	beforeEach(() => {
+		// Reset DOM
+		document.body.innerHTML = '';
+		document.head.innerHTML = '';
+		mockElements = new Map();
+
+		// Mock window properties
+		Object.defineProperty(window, 'scrollX', { value: 0, writable: true, configurable: true });
+		Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
+
+		// Mock document.querySelector
+		vi.spyOn(document, 'querySelector').mockImplementation((selector: string) => {
+			return mockElements.get(selector) || null;
+		});
+
+		// Mock appendChild
+		vi.spyOn(document.body, 'appendChild');
+		vi.spyOn(document.head, 'appendChild');
+
+		// Capture chrome.runtime.onMessage listener
+		vi.mocked(chrome.runtime.onMessage.addListener).mockImplementation((listener) => {
+			messageListener = listener;
+		});
+
+		// Capture scroll and resize listeners without actually adding them
+		vi.spyOn(window, 'addEventListener').mockImplementation((event, listener, options) => {
+			if (event === 'scroll') {
+				scrollListener = listener;
+			} else if (event === 'resize') {
+				resizeListener = listener;
+			}
+			// Don't actually add the listeners to avoid side effects
+		});
+
+		// Clear module cache and re-import to trigger initialization
+		vi.resetModules();
+	});
+
+	afterEach(() => {
+		vi.clearAllMocks();
+		mockElements.clear();
+	});
+
+	describe('initialization', () => {
+		it('should register message listener', async () => {
+			await import('../content-script');
+
+			expect(chrome.runtime.onMessage.addListener).toHaveBeenCalled();
+		});
+
+		it('should register scroll listener', async () => {
+			await import('../content-script');
+
+			expect(window.addEventListener).toHaveBeenCalledWith(
+				'scroll',
+				expect.any(Function),
+				{ passive: true }
+			);
+		});
+
+		it('should register resize listener', async () => {
+			await import('../content-script');
+
+			expect(window.addEventListener).toHaveBeenCalledWith(
+				'resize',
+				expect.any(Function),
+				{ passive: true }
+			);
+		});
+
+		it('should inject CSS styles', async () => {
+			await import('../content-script');
+
+			const styles = document.head.querySelectorAll('style');
+			const hasAnimation = Array.from(styles).some((style) =>
+				style.textContent?.includes('a11y-lens-pulse')
+			);
+			expect(hasAnimation).toBe(true);
+		});
+	});
+
+	describe('PING message', () => {
+		it('should respond to PING with PONG', async () => {
+			await import('../content-script');
+
+			const sendResponse = vi.fn();
+			messageListener({ type: 'PING' }, {}, sendResponse);
+
+			expect(sendResponse).toHaveBeenCalledWith({ type: 'PONG' });
+		});
+	});
+
+	describe('SCAN_REQUEST', () => {
+		it('should call axe.run with WCAG 2.1 AA tags', async () => {
+			const axe = await import('axe-core');
+			const mockResults: AxeResults = {
+				violations: [],
+				url: 'https://example.com',
+				timestamp: '2025-06-15T10:00:00Z',
+			} as AxeResults;
+			vi.mocked(axe.default.run).mockResolvedValue(mockResults);
+
+			await import('../content-script');
+
+			const sendResponse = vi.fn();
+			await messageListener(
+				{ type: 'SCAN_REQUEST', wcagLevel: 'wcag21aa' },
+				{},
+				sendResponse
+			);
+
+			// Wait for async handling
+			await vi.waitFor(() => {
+				expect(axe.default.run).toHaveBeenCalledWith(document, {
+					runOnly: {
+						type: 'tag',
+						values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
+					},
+					resultTypes: ['violations'],
+					iframes: true,
+					elementRef: false,
+				});
+			});
+		});
+
+		it('should call axe.run with WCAG 2.2 AA tags', async () => {
+			const axe = await import('axe-core');
+			const mockResults: AxeResults = {
+				violations: [],
+			} as AxeResults;
+			vi.mocked(axe.default.run).mockResolvedValue(mockResults);
+
+			await import('../content-script');
+
+			const sendResponse = vi.fn();
+			await messageListener(
+				{ type: 'SCAN_REQUEST', wcagLevel: 'wcag22aa' },
+				{},
+				sendResponse
+			);
+
+			await vi.waitFor(() => {
+				expect(axe.default.run).toHaveBeenCalledWith(
+					document,
+					expect.objectContaining({
+						runOnly: {
+							type: 'tag',
+							values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+						},
+					})
+				);
+			});
+		});
+
+		it('should send SCAN_SUCCESS with results', async () => {
+			const axe = await import('axe-core');
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test-violation',
+						impact: 'serious',
+						nodes: [],
+					} as Result,
+				],
+			} as AxeResults;
+			vi.mocked(axe.default.run).mockResolvedValue(mockResults);
+
+			await import('../content-script');
+
+			const sendResponse = vi.fn();
+			await messageListener(
+				{ type: 'SCAN_REQUEST', wcagLevel: 'wcag21aa' },
+				{},
+				sendResponse
+			);
+
+			await vi.waitFor(() => {
+				expect(sendResponse).toHaveBeenCalledWith({
+					type: 'SCAN_SUCCESS',
+					results: mockResults,
+				});
+			});
+		});
+
+		it('should send SCAN_ERROR on axe failure', async () => {
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockRejectedValue(new Error('Axe scan failed'));
+
+			await import('../content-script');
+
+			const sendResponse = vi.fn();
+			await messageListener(
+				{ type: 'SCAN_REQUEST', wcagLevel: 'wcag21aa' },
+				{},
+				sendResponse
+			);
+
+			await vi.waitFor(() => {
+				expect(sendResponse).toHaveBeenCalledWith({
+					type: 'SCAN_ERROR',
+					error: 'Axe scan failed',
+				});
+			});
+		});
+
+		it('should handle non-Error exceptions', async () => {
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockRejectedValue('String error');
+
+			await import('../content-script');
+
+			const sendResponse = vi.fn();
+			await messageListener(
+				{ type: 'SCAN_REQUEST', wcagLevel: 'wcag21aa' },
+				{},
+				sendResponse
+			);
+
+			await vi.waitFor(() => {
+				expect(sendResponse).toHaveBeenCalledWith({
+					type: 'SCAN_ERROR',
+					error: 'Scan failed',
+				});
+			});
+		});
+	});
+
+	describe('HIGHLIGHT_ALL', () => {
+		it('should create overlays for each violation', async () => {
+			// Create mock elements
+			const element1 = createMockElement('button');
+			const element2 = createMockElement('img');
+			mockElements.set('#button1', element1);
+			mockElements.set('img.test', element2);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'button-name',
+						impact: 'critical',
+						nodes: [
+							{ target: ['#button1'] } as NodeResult,
+							{ target: ['img.test'] } as NodeResult,
+						],
+					} as Result,
+				],
+			} as AxeResults;
+
+			const sendResponse = vi.fn();
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, sendResponse);
+
+			expect(document.body.appendChild).toHaveBeenCalledTimes(2);
+			expect(sendResponse).toHaveBeenCalledWith({ type: 'HIGHLIGHT_SUCCESS' });
+		});
+
+
+		it('should set data attributes on overlays', async () => {
+			const element = createMockElement('div');
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: 'moderate',
+						nodes: [{ target: ['#test'] } as NodeResult],
+					} as Result,
+				],
+			} as AxeResults;
+
+			const sendResponse = vi.fn();
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, sendResponse);
+
+			const appendCalls = vi.mocked(document.body.appendChild).mock.calls;
+			const overlay = appendCalls[0][0] as HTMLElement;
+			expect(overlay.dataset.severity).toBe('moderate');
+			expect(overlay.dataset.selector).toBe('#test');
+		});
+
+		it('should skip non-string selectors', async () => {
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: 'minor',
+						nodes: [{ target: [['xpath', '//div']] } as any],
+					} as Result,
+				],
+			} as AxeResults;
+
+			const sendResponse = vi.fn();
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, sendResponse);
+
+			expect(document.body.appendChild).not.toHaveBeenCalled();
+		});
+
+		it('should skip missing elements', async () => {
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: 'minor',
+						nodes: [{ target: ['#missing'] } as NodeResult],
+					} as Result,
+				],
+			} as AxeResults;
+
+			const sendResponse = vi.fn();
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, sendResponse);
+
+			expect(document.body.appendChild).not.toHaveBeenCalled();
+		});
+
+		it('should handle errors gracefully', async () => {
+			vi.spyOn(document, 'querySelector').mockImplementation(() => {
+				throw new Error('Query failed');
+			});
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: 'minor',
+						nodes: [{ target: ['#test'] } as NodeResult],
+					} as Result,
+				],
+			} as AxeResults;
+
+			const sendResponse = vi.fn();
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, sendResponse);
+
+			expect(sendResponse).toHaveBeenCalledWith({
+				type: 'HIGHLIGHT_ERROR',
+				error: 'Query failed',
+			});
+		});
+
+		it('should use minor severity for null impact', async () => {
+			const element = createMockElement('div');
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: null,
+						nodes: [{ target: ['#test'] } as NodeResult],
+					} as Result,
+				],
+			} as AxeResults;
+
+			const sendResponse = vi.fn();
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, sendResponse);
+
+			const appendCalls = vi.mocked(document.body.appendChild).mock.calls;
+			const overlay = appendCalls[0][0] as HTMLElement;
+			expect(overlay.dataset.severity).toBe('minor');
+		});
+	});
+
+	describe('SCROLL_TO_ELEMENT', () => {
+		it('should scroll element into view', async () => {
+			const element = createMockElement('button');
+			element.scrollIntoView = vi.fn();
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			const sendResponse = vi.fn();
+			messageListener({ type: 'SCROLL_TO_ELEMENT', selector: '#test' }, {}, sendResponse);
+
+			expect(element.scrollIntoView).toHaveBeenCalledWith({
+				behavior: 'smooth',
+				block: 'center',
+				inline: 'center',
+			});
+			expect(sendResponse).toHaveBeenCalledWith({ type: 'HIGHLIGHT_SUCCESS' });
+		});
+
+		it('should send error if element not found', async () => {
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			const sendResponse = vi.fn();
+			messageListener(
+				{ type: 'SCROLL_TO_ELEMENT', selector: '#missing' },
+				{},
+				sendResponse
+			);
+
+			expect(sendResponse).toHaveBeenCalledWith({
+				type: 'HIGHLIGHT_ERROR',
+				error: 'Element not found: #missing',
+			});
+		});
+
+		it('should handle errors gracefully', async () => {
+			const element = createMockElement('button');
+			element.scrollIntoView = vi.fn(() => {
+				throw new Error('Scroll failed');
+			});
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			const sendResponse = vi.fn();
+			messageListener({ type: 'SCROLL_TO_ELEMENT', selector: '#test' }, {}, sendResponse);
+
+			expect(sendResponse).toHaveBeenCalledWith({
+				type: 'HIGHLIGHT_ERROR',
+				error: 'Scroll failed',
+			});
+		});
+	});
+
+	describe('CLEAR_HIGHLIGHT', () => {
+		it('should remove all overlays', async () => {
+			const element = createMockElement('div');
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			// Create highlights first
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: 'critical',
+						nodes: [{ target: ['#test'] } as NodeResult],
+					} as Result,
+				],
+			} as AxeResults;
+
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, vi.fn());
+
+			// Mock remove on created overlays
+			const overlays = vi
+				.mocked(document.body.appendChild)
+				.mock.calls.map(([el]) => el as HTMLElement);
+			overlays.forEach((overlay) => {
+				overlay.remove = vi.fn();
+			});
+
+			// Clear highlights
+			const sendResponse = vi.fn();
+			messageListener({ type: 'CLEAR_HIGHLIGHT' }, {}, sendResponse);
+
+			overlays.forEach((overlay) => {
+				expect(overlay.remove).toHaveBeenCalled();
+			});
+			expect(sendResponse).toHaveBeenCalledWith({ type: 'HIGHLIGHT_SUCCESS' });
+		});
+	});
+});

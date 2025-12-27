@@ -1,0 +1,553 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/preact';
+import { useStorage } from '../useStorage';
+
+describe('useStorage', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		vi.setSystemTime(new Date('2025-06-15T12:00:00Z'));
+
+		// Reset storage mock and re-apply implementations after clearAllMocks
+		const storage = chrome.storage.local as any;
+		storage._setStore({});
+
+		// Re-apply mock implementations since clearAllMocks removes them
+		storage.get.mockImplementation((keys?: string[] | string | null) => {
+			const store = storage._getStore();
+			if (!keys) {
+				return Promise.resolve({ ...store });
+			}
+			const keyArray = Array.isArray(keys) ? keys : [keys];
+			const result: Record<string, unknown> = {};
+			keyArray.forEach((key: string) => {
+				if (key in store) {
+					result[key] = store[key];
+				}
+			});
+			return Promise.resolve(result);
+		});
+
+		storage.set.mockImplementation((items: Record<string, unknown>) => {
+			const store = storage._getStore();
+			storage._setStore({ ...store, ...items });
+			return Promise.resolve();
+		});
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	describe('initial load', () => {
+		it('should load stored data on mount', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				_meta_c: 3,
+				_meta_d: '2025-06',
+				licenseKey: 'TEST-KEY',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+
+			expect(result.current.scanCount).toBe(3);
+			expect(result.current.licenseKey).toBe('TEST-KEY');
+		});
+
+		it('should start with default values when storage is empty', async () => {
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+
+			expect(result.current.scanCount).toBe(0);
+			expect(result.current.licenseKey).toBe('');
+			expect(result.current.scansRemaining).toBe(5);
+		});
+
+		it('should reset scan count if new month', async () => {
+			vi.setSystemTime(new Date('2025-07-01T12:00:00Z'));
+
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				_meta_c: 5,
+				_meta_d: '2025-06',
+				licenseKey: '',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+
+			expect(result.current.scanCount).toBe(0);
+			expect(chrome.storage.local.set).toHaveBeenCalledWith({
+				_meta_c: 0,
+				_meta_d: '2025-07',
+			});
+		});
+
+		it('should not reset if same month', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				_meta_c: 3,
+				_meta_d: '2025-06',
+			});
+
+			const setMock = vi.mocked(chrome.storage.local.set);
+			setMock.mockClear();
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+
+			expect(result.current.scanCount).toBe(3);
+			expect(setMock).not.toHaveBeenCalled();
+		});
+
+		it('should handle invalid stored data gracefully', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				_meta_c: 'invalid',
+				_meta_d: 123,
+				licenseKey: null,
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+
+			expect(result.current.scanCount).toBe(0);
+			expect(result.current.licenseKey).toBe('');
+		});
+
+		it('should set isLoading to true initially', () => {
+			const { result } = renderHook(() => useStorage());
+
+			expect(result.current.isLoading).toBe(true);
+		});
+
+		it('should set isLoading to false after loading', async () => {
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+		});
+	});
+
+	describe('incrementScanCount', () => {
+		it('should increment count and update storage', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				_meta_c: 2,
+				_meta_d: '2025-06',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+
+			await result.current.incrementScanCount();
+
+			await waitFor(() => {
+				expect(result.current.scanCount).toBe(3);
+			});
+
+			expect(chrome.storage.local.set).toHaveBeenCalledWith({
+				_meta_c: 3,
+				_meta_d: '2025-06',
+			});
+		});
+
+		it('should increment from 0', async () => {
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+
+			expect(result.current.scanCount).toBe(0);
+
+			await result.current.incrementScanCount();
+
+			await waitFor(() => {
+				expect(result.current.scanCount).toBe(1);
+			});
+		});
+
+		it('should allow incrementing beyond free limit', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				_meta_c: 5,
+				_meta_d: '2025-06',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+
+			await result.current.incrementScanCount();
+
+			await waitFor(() => {
+				expect(result.current.scanCount).toBe(6);
+			});
+		});
+
+		it('should handle storage errors gracefully', async () => {
+			const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+
+			// Set up the mock to reject AFTER hook initialization
+			vi.mocked(chrome.storage.local.set).mockRejectedValueOnce(new Error('Storage error'));
+
+			await result.current.incrementScanCount();
+
+			expect(consoleErrorSpy).toHaveBeenCalledWith(
+				'[A11y Lens] Failed to update scan count:',
+				expect.any(Error)
+			);
+
+			consoleErrorSpy.mockRestore();
+		});
+	});
+
+	describe('scansRemaining calculation', () => {
+		it('should calculate correctly for free users', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				_meta_c: 2,
+				_meta_d: '2025-06',
+				licenseKey: '',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.scansRemaining).toBe(3);
+				expect(result.current.canScan).toBe(true);
+				expect(result.current.isPro).toBe(false);
+			});
+		});
+
+		it('should never go negative', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				_meta_c: 10,
+				_meta_d: '2025-06',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.scansRemaining).toBe(0);
+				expect(result.current.canScan).toBe(false);
+			});
+		});
+
+		it('should be 5 when count is 0', async () => {
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.scansRemaining).toBe(5);
+			});
+		});
+
+		it('should be 0 when count is 5', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				_meta_c: 5,
+				_meta_d: '2025-06',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.scansRemaining).toBe(0);
+			});
+		});
+
+		it('should be 1 when count is 4', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				_meta_c: 4,
+				_meta_d: '2025-06',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.scansRemaining).toBe(1);
+			});
+		});
+	});
+
+	describe('canScan logic', () => {
+		it('should allow scanning when scans remaining', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				_meta_c: 2,
+				_meta_d: '2025-06',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.canScan).toBe(true);
+			});
+		});
+
+		it('should not allow scanning when limit reached', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				_meta_c: 5,
+				_meta_d: '2025-06',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.canScan).toBe(false);
+			});
+		});
+
+		it('should allow unlimited scans for pro users', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				_meta_c: 100,
+				_meta_d: '2025-06',
+				licenseKey: '2Y5A-0L7B-2L9C-7A5D',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isPro).toBe(true);
+				expect(result.current.canScan).toBe(true);
+			});
+		});
+
+		it('should not allow scanning for free users at limit', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				_meta_c: 6,
+				_meta_d: '2025-06',
+				licenseKey: '',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isPro).toBe(false);
+				expect(result.current.canScan).toBe(false);
+			});
+		});
+	});
+
+	describe('isPro calculation', () => {
+		it('should be false for empty license key', async () => {
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isPro).toBe(false);
+			});
+		});
+
+		it('should be false for invalid license key', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				licenseKey: 'INVALID-KEY',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isPro).toBe(false);
+			});
+		});
+
+		it('should be true for valid license key', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				licenseKey: '2Y5A-0L7B-2L9C-7A5D',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isPro).toBe(true);
+			});
+		});
+
+		it('should be false for expired license key', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				licenseKey: '2Y5A-0L7B-0L2C-1A5D', // Expired Jan 2025
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isPro).toBe(false);
+			});
+		});
+	});
+
+	describe('setLicenseKey', () => {
+		it('should update license key in storage and state', async () => {
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+
+			await result.current.setLicenseKey('NEW-KEY');
+
+			await waitFor(() => {
+				expect(result.current.licenseKey).toBe('NEW-KEY');
+			});
+
+			expect(chrome.storage.local.set).toHaveBeenCalledWith({
+				licenseKey: 'NEW-KEY',
+			});
+		});
+
+		it('should update isPro when valid key is set', async () => {
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+
+			expect(result.current.isPro).toBe(false);
+
+			await result.current.setLicenseKey('2Y5A-0L7B-2L9C-7A5D');
+
+			await waitFor(() => {
+				expect(result.current.isPro).toBe(true);
+			});
+		});
+
+		it('should handle empty string', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				licenseKey: '2Y5A-0L7B-2L9C-7A5D',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isPro).toBe(true);
+			});
+
+			await result.current.setLicenseKey('');
+
+			await waitFor(() => {
+				expect(result.current.licenseKey).toBe('');
+				expect(result.current.isPro).toBe(false);
+			});
+		});
+
+		it('should handle storage errors gracefully', async () => {
+			const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+
+			// Set up the mock to reject AFTER hook initialization
+			vi.mocked(chrome.storage.local.set).mockRejectedValueOnce(new Error('Storage error'));
+
+			await result.current.setLicenseKey('TEST-KEY');
+
+			expect(consoleErrorSpy).toHaveBeenCalledWith(
+				'[A11y Lens] Failed to save license key:',
+				expect.any(Error)
+			);
+
+			consoleErrorSpy.mockRestore();
+		});
+	});
+
+	describe('monthly reset integration', () => {
+		it('should reset count when month changes', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				_meta_c: 4,
+				_meta_d: '2025-05',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+
+			expect(result.current.scanCount).toBe(0);
+			expect(result.current.scansRemaining).toBe(5);
+			expect(chrome.storage.local.set).toHaveBeenCalledWith({
+				_meta_c: 0,
+				_meta_d: '2025-06',
+			});
+		});
+
+		it('should preserve license key during reset', async () => {
+			const store = (chrome.storage.local as any);
+			store._setStore({
+				_meta_c: 5,
+				_meta_d: '2025-05',
+				licenseKey: 'PRESERVED-KEY',
+			});
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+
+			expect(result.current.scanCount).toBe(0);
+			expect(result.current.licenseKey).toBe('PRESERVED-KEY');
+		});
+	});
+
+	describe('error handling', () => {
+		it('should handle chrome.storage.local.get errors', async () => {
+			const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+			vi.mocked(chrome.storage.local.get).mockRejectedValueOnce(new Error('Get error'));
+
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+
+			expect(consoleErrorSpy).toHaveBeenCalledWith(
+				'[A11y Lens] Failed to load storage:',
+				expect.any(Error)
+			);
+
+			consoleErrorSpy.mockRestore();
+		});
+	});
+});
