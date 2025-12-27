@@ -41,6 +41,7 @@ export default defineConfig({
 		outDir: 'dist',
 		emptyOutDir: true,
 		sourcemap: true,
+		chunkSizeWarningLimit: 600,
 		rollupOptions: {
 			input: {
 				sidepanel: resolve(__dirname, 'src/sidepanel/index.html'),
