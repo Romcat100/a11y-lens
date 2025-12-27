@@ -10,7 +10,11 @@
       "Bash(grep:*)",
       "Bash(node:*)",
       "Bash(git add:*)",
-      "Bash(wc:*)"
+      "Bash(wc:*)",
+      "Bash(findstr:*)",
+      "Bash(dir:*)",
+      "Bash(npm run test:run:*)",
+      "Bash(npm run test:coverage:*)"
     ]
   }
 }
