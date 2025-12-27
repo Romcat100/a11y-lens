@@ -107,7 +107,7 @@ A11y Lens is built as a Chrome Manifest V3 extension with the following structur
 
 A11y Lens uses a client-side license key system for the Pro version:
 
-- Free users get 5 scans per month (resets on the 1st of each month)
+- Free users get 5 scans per month (resets monthly)
 - Pro license keys unlock unlimited scans
 - License keys include an expiration date
 - Validation happens entirely in the extension (no server required)
