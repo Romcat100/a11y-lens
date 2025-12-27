@@ -140,7 +140,7 @@ export function App() {
 			{/* Footer */}
 			<footer class="mt-8 border-t border-border pt-4 text-center text-xs text-text-tertiary">
 				<a
-					href="https://a11ylens.pages.dev/privacy-policy"
+					href="https://a11ylens.com/privacy-policy"
 					target="_blank"
 					rel="noopener noreferrer"
 					class="hover:text-text-secondary underline"
@@ -149,7 +149,7 @@ export function App() {
 				</a>
 				{' · '}
 				<a
-					href="https://a11ylens.pages.dev/terms-and-conditions"
+					href="https://a11ylens.com/terms-and-conditions"
 					target="_blank"
 					rel="noopener noreferrer"
 					class="hover:text-text-secondary underline"
