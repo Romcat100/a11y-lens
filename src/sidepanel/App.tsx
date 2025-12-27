@@ -29,15 +29,14 @@ export function App() {
 	useEffect(() => {
 		const handleVisibilityChange = async () => {
 			if (document.visibilityState === 'hidden') {
-				console.log('[A11y Lens] Side panel becoming hidden, clearing highlights');
 				try {
 					const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 					if (tab?.id) {
 						await chrome.tabs.sendMessage(tab.id, { type: 'CLEAR_HIGHLIGHT' });
-						console.log('[A11y Lens] Sent CLEAR_HIGHLIGHT message');
 					}
 				} catch (error) {
-					console.log('[A11y Lens] Could not clear highlights:', error);
+					// Silently fail - tab might be closed or not accessible
+					console.error('[A11y Lens] Could not clear highlights:', error);
 				}
 			}
 		};

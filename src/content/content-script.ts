@@ -23,7 +23,7 @@ const highlightOverlays: HTMLElement[] = [];
 type Severity = 'critical' | 'serious' | 'moderate' | 'minor';
 const SEVERITY_COLORS: Record<Severity, string> = {
 	critical: 'oklch(0.55 0.22 25)', // red
-	serious: 'oklch(0.62 0.20 45)', // orange
+	serious: 'oklch(0.62 0.20 65)', // orange
 	moderate: 'oklch(0.70 0.15 85)', // amber
 	minor: 'oklch(0.55 0.02 250)', // gray
 };
@@ -193,6 +193,8 @@ function createHighlightOverlay(
 	overlay.className = 'a11y-lens-highlight';
 	overlay.dataset.severity = severity;
 	overlay.dataset.selector = selector;
+	// Use max z-index to ensure highlights appear above all page content
+	// This is the standard approach used by other accessibility tools
 	overlay.style.cssText = `
 		position: absolute;
 		top: ${rect.top + scrollY - 4}px;
@@ -222,15 +224,15 @@ const style = document.createElement('style');
 style.textContent = `
 	@keyframes a11y-lens-pulse {
 		0%, 100% {
-			opacity: 1;
+			border-width: 4px;
 		}
 		50% {
-			opacity: 0.35;
+			border-width: 8px;
 		}
 	}
 
 	.a11y-lens-active {
-		animation: a11y-lens-pulse 1s ease-in-out infinite !important;
+		animation: a11y-lens-pulse 0.8s ease-in-out infinite !important;
 	}
 `;
 document.head.appendChild(style);
@@ -252,7 +254,33 @@ function updateAllHighlightPositions(): void {
 	}
 }
 
-window.addEventListener('scroll', updateAllHighlightPositions, { passive: true });
-window.addEventListener('resize', updateAllHighlightPositions, { passive: true });
+// Debounce helper for scroll/resize events
+// Using a very short delay (16ms ~= 1 frame at 60fps) for performance
+function debounce<T extends (...args: unknown[]) => void>(
+	fn: T,
+	delay: number
+): (...args: Parameters<T>) => void {
+	let timeoutId: number | undefined;
+	return function (...args: Parameters<T>) {
+		if (timeoutId !== undefined) {
+			clearTimeout(timeoutId);
+		}
+		timeoutId = window.setTimeout(() => fn(...args), delay);
+	};
+}
+
+const debouncedUpdatePositions = debounce(updateAllHighlightPositions, 16);
+
+// Smart update handler: only debounce when there are 100+ overlays
+function handlePositionUpdate(): void {
+	if (highlightOverlays.length >= 100) {
+		debouncedUpdatePositions();
+	} else {
+		updateAllHighlightPositions();
+	}
+}
+
+window.addEventListener('scroll', handlePositionUpdate, { passive: true });
+window.addEventListener('resize', handlePositionUpdate, { passive: true });
 
 console.log('[A11y Lens] Content script loaded');

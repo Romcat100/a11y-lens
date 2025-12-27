@@ -1,2 +1,171 @@
-# a11y-lens
+# A11y Lens
+
 A11y Lens (pronounced "Ally Lens") is a Chrome browser extension that scans webpages for accessibility violations and shows developers how to fix them.
+
+Built with [axe-core](https://github.com/dequelabs/axe-core), the industry-standard accessibility testing engine, A11y Lens makes it easy to identify and fix accessibility issues during development.
+
+## Features
+
+- **Comprehensive WCAG Scanning**: Test against WCAG 2.1 AA and WCAG 2.2 AA standards
+- **Detailed Violation Reports**: See exactly what's wrong, where it's located, and how to fix it
+- **Visual Highlighting**: Click on any violation to highlight the affected element on the page
+- **Iframe Support**: Scans accessibility issues within iframes
+- **Side Panel Interface**: Non-intrusive scanning experience using Chrome's side panel API
+- **Free Tier**: 5 free scans per month for casual users
+- **Pro Version**: Unlimited scans with license key activation
+
+## Installation
+
+### For Users
+
+1. Download the latest release from the Chrome Web Store (coming soon)
+2. Click the A11y Lens icon in your browser toolbar
+3. Click "Scan Page" to analyze the current page
+
+### For Development
+
+1. Clone this repository:
+   ```bash
+   git clone https://github.com/yourusername/a11y-lens.git
+   cd a11y-lens
+   ```
+
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+3. Build the extension:
+   ```bash
+   npm run build
+   ```
+
+4. Load the extension in Chrome:
+   - Open Chrome and navigate to `chrome://extensions/`
+   - Enable "Developer mode" in the top right
+   - Click "Load unpacked"
+   - Select the `dist` folder from this project
+
+## Development
+
+### Available Scripts
+
+- `npm run dev` - Build in development mode with watch for changes
+- `npm run build` - Production build (TypeScript compilation + Vite bundling)
+- `npm run clean` - Remove the dist folder
+- `npm run icons` - Generate extension icons
+
+### Making Changes
+
+After making code changes, you must rebuild the extension:
+
+```bash
+npm run build
+```
+
+Then reload the extension in Chrome (click the refresh icon on the extension card in `chrome://extensions/`).
+
+## Architecture
+
+A11y Lens is built as a Chrome Manifest V3 extension with the following structure:
+
+### Components
+
+- **Side Panel** (`src/sidepanel/`): The main UI built with Preact
+  - Displays scan results
+  - Manages license keys and scan limits
+  - Provides interactive violation highlighting
+
+- **Content Script** (`src/content/`): Injected into webpages
+  - Runs axe-core accessibility scans
+  - Creates highlight overlays for violations
+  - Communicates scan results back to the side panel
+
+- **Background Service Worker** (`src/background/`): Orchestrates communication
+  - Manages side panel lifecycle
+  - Handles message passing between content script and side panel
+  - Ensures content script injection
+
+### Tech Stack
+
+- **Framework**: [Preact](https://preactjs.com/) (lightweight React alternative)
+- **Build Tool**: [Vite](https://vitejs.dev/)
+- **Language**: TypeScript (strict mode)
+- **Styling**: [Tailwind CSS](https://tailwindcss.com/) v4
+- **Testing Engine**: [axe-core](https://github.com/dequelabs/axe-core) v4.10
+
+### Key Files
+
+- `public/manifest.json` - Chrome extension manifest (MV3)
+- `src/sidepanel/App.tsx` - Main application component
+- `src/content/content-script.ts` - Page scanning and highlighting logic
+- `src/background/service-worker.ts` - Extension background process
+- `src/lib/licenseValidator.ts` - License key validation
+- `vite.config.ts` - Build configuration
+
+## License Key System
+
+A11y Lens uses a client-side license key system for the Pro version:
+
+- Free users get 5 scans per month (resets on the 1st of each month)
+- Pro license keys unlock unlimited scans
+- License keys include an expiration date
+- Validation happens entirely in the extension (no server required)
+
+**Note**: The current implementation is designed for testing and development. For production use, server-side validation with key revocation should be implemented.
+
+## Limitations
+
+- **Chrome Only**: Currently only works in Chrome (Chromium-based browsers may work but are untested)
+- **Side Panel API Required**: Requires Chrome 114+ for side panel support
+- **Client-Side Validation**: License keys are validated client-side only
+- **No Offline Updates**: Extension updates require Chrome Web Store or manual reinstallation
+
+## Code Style
+
+This project follows strict TypeScript and code style guidelines:
+
+- Tabs for indentation
+- Semicolons required
+- Single quotes for strings
+- ES modules (import/export)
+- async/await over .then()
+- Explicit return types on exported functions
+- No `any` types
+- All UI must meet WCAG 2.1 AA standards
+
+See `CLAUDE.md` for complete style guide.
+
+## Contributing
+
+Contributions are welcome! Please:
+
+1. Follow the code style guidelines in `CLAUDE.md`
+2. Test your changes thoroughly
+3. Ensure all UI remains accessible (WCAG 2.1 AA)
+4. Use conventional commits (feat:, fix:, docs:, refactor:, test:)
+
+## Browser Support
+
+- Chrome 114+ (required for Side Panel API)
+- Edge 114+ (untested but likely works)
+- Other Chromium browsers (untested)
+
+## Privacy
+
+A11y Lens:
+
+- Does not collect any user data
+- Does not send scan results to external servers
+- Stores only scan count and license key locally
+- Does not track browsing history
+
+## Credits
+
+- Accessibility testing powered by [axe-core](https://github.com/dequelabs/axe-core) by Deque Systems
+- Built with [Preact](https://preactjs.com/)
+- Styled with [Tailwind CSS](https://tailwindcss.com/)
+
+## Support
+
+For bugs and feature requests, please [open an issue](https://github.com/romcat100/a11y-lens/issues).

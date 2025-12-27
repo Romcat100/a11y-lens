@@ -5,6 +5,9 @@
 	"description": "Scan webpages for accessibility violations and learn how to fix them",
 	"permissions": ["storage", "sidePanel", "scripting"],
 	"host_permissions": ["<all_urls>"],
+	"content_security_policy": {
+		"extension_pages": "script-src 'self'; object-src 'self'"
+	},
 	"action": {
 		"default_title": "Open A11y Lens"
 	},

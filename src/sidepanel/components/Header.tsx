@@ -18,25 +18,25 @@ export function Header({ scansRemaining, isPro, onSettingsClick }: HeaderProps) 
 						class="text-white"
 						aria-hidden="true"
 					>
-						{/* Magnifying glass with checkmark */}
+						{/* Magnifying glass with checkmark - matches PNG icon design */}
 						<circle
-							cx="10"
-							cy="10"
-							r="6"
+							cx="10.5"
+							cy="10.5"
+							r="8.2"
 							stroke="currentColor"
-							stroke-width="2"
+							stroke-width="1.5"
 							fill="none"
 						/>
 						<path
-							d="M14.5 14.5L20 20"
+							d="M16.5 16.5L22 22"
 							stroke="currentColor"
-							stroke-width="2"
+							stroke-width="1.7"
 							stroke-linecap="round"
 						/>
 						<path
-							d="M7 10L9 12L13 8"
+							d="M7 10.5L9.5 13.5L15 7.5"
 							stroke="currentColor"
-							stroke-width="2"
+							stroke-width="1.7"
 							stroke-linecap="round"
 							stroke-linejoin="round"
 						/>

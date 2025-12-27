@@ -4,6 +4,7 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>A11y Lens | Professional Accessibility Scanner for Chrome</title>
+	<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='32' height='32' rx='6' fill='%2300568A'/%3E%3Ccircle cx='14' cy='14' r='5.5' stroke='white' stroke-width='1.2' fill='none'/%3E%3Cpath d='M18 18L22 22' stroke='white' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M11.5 14L13 15.5L16.5 11.5' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
 	<style>
 		:root {
 			/* Primary blue palette - practical tone */
@@ -13,7 +14,7 @@
 
 			/* Severity colors */
 			--critical: oklch(0.52 0.20 20);
-			--serious: oklch(0.60 0.18 40);
+			--serious: oklch(0.60 0.18 60);
 			--moderate: oklch(0.68 0.13 80);
 			--minor: oklch(0.52 0.01 250);
 
@@ -23,7 +24,7 @@
 			--surface-sunken: oklch(0.96 0.005 250);
 			--text: oklch(0.18 0.01 250);
 			--text-secondary: oklch(0.42 0.01 250);
-			--text-tertiary: oklch(0.58 0.005 250);
+			--text-tertiary: oklch(0.54 0.005 250);
 			--border: oklch(0.88 0.005 250);
 		}
 
@@ -78,7 +79,7 @@
 
 		/* Hero Section */
 		.hero {
-			padding: 5rem 0 4rem;
+			padding: 5rem 0 2rem;
 			max-width: 720px;
 		}
 
@@ -116,6 +117,23 @@
 
 		.btn-primary:hover {
 			background-color: var(--primary-700);
+		}
+
+		.btn-secondary {
+			background-color: transparent;
+			color: var(--primary-600);
+			border: 1.5px solid var(--primary-600);
+		}
+
+		.btn-secondary:hover {
+			background-color: var(--primary-600);
+			color: white;
+		}
+
+		.hero-buttons {
+			display: flex;
+			gap: 1rem;
+			flex-wrap: wrap;
 		}
 
 		/* Features */
@@ -198,6 +216,49 @@
 			font-weight: 600;
 		}
 
+		/* FAQ */
+		.faq {
+			padding: 3rem 0;
+		}
+
+		.faq-grid {
+			display: grid;
+			gap: 1rem;
+			max-width: 800px;
+		}
+
+		.faq-item {
+			background: var(--surface-raised);
+			padding: 1.25rem;
+			border-radius: 8px;
+			border: 1px solid var(--border);
+		}
+
+		.faq-item h3 {
+			font-size: 0.9375rem;
+			font-weight: 600;
+			margin-bottom: 0.375rem;
+		}
+
+		.faq-item p {
+			color: var(--text-secondary);
+			font-size: 0.875rem;
+			line-height: 1.5;
+		}
+
+		.hero-subtitle {
+			font-size: 0.9375rem;
+			color: var(--text-tertiary);
+			margin-bottom: 1rem;
+			font-weight: 500;
+		}
+
+		.pricing-note {
+			font-size: 0.875rem;
+			color: var(--text-secondary);
+			margin-top: 1.5rem;
+		}
+
 		footer {
 			padding: 3rem 0;
 			text-align: center;
@@ -218,9 +279,9 @@
 			<a href="#" class="logo">
 				<div class="logo-icon">
 					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="color: white;">
-						<circle cx="10" cy="10" r="6" stroke="currentColor" stroke-width="2" fill="none"/>
-						<path d="M14.5 14.5L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-						<path d="M7 10L9 12L13 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+						<circle cx="10.5" cy="10.5" r="8.2" stroke="currentColor" stroke-width="1.5" fill="none"/>
+						<path d="M16.5 16.5L22 22" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+						<path d="M7 10.5L9.5 13.5L15 7.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
 					</svg>
 				</div>
 				A11y Lens
@@ -228,12 +289,23 @@
 		</header>
 
 		<section class="hero">
+			<p class="hero-subtitle">For developers, designers, and QA teams building accessible web applications</p>
 			<h1>Professional accessibility scanner for Chrome</h1>
 			<p>A11y Lens scans web pages for WCAG violations using axe-core, displays results in Chrome's Side Panel, and highlights issues directly on the page with severity-coded outlines.</p>
-			<a href="#" class="btn btn-primary">
-				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-				Add to Chrome
-			</a>
+			<div class="hero-buttons">
+				<a href="#" class="btn btn-primary">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+					Add to Chrome
+				</a>
+				<a href="mailto:hello@a11ylens.com?subject=A11y%20Lens%20Pro%20License" class="btn btn-secondary">
+					<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+						<path d="M3 4a2 2 0 00-2 2v1.161l8.441 4.221a1.25 1.25 0 001.118 0L19 7.162V6a2 2 0 00-2-2H3z" />
+						<path d="M19 8.839l-7.77 3.885a2.75 2.75 0 01-2.46 0L1 8.839V14a2 2 0 002 2h14a2 2 0 002-2V8.839z" />
+					</svg>
+					Get Pro License — $12/month
+				</a>
+			</div>
+			<p class="pricing-note">5 free scans per month • Unlimited scans with Pro</p>
 		</section>
 
 		<section class="features">
@@ -266,7 +338,7 @@
 				</div>
 				<div class="feature-card">
 					<h3>Freemium model</h3>
-					<p>3 free scans per day. Upgrade to Pro with a license key for unlimited scans and support development.</p>
+					<p>5 free scans per month. Upgrade to Pro ($12/month) for unlimited scans. Email <a href="mailto:hello@a11ylens.com?subject=A11y%20Lens%20Pro%20License" style="color: var(--primary-600); text-decoration: underline;">hello@a11ylens.com</a> to purchase.</p>
 				</div>
 			</div>
 		</section>
@@ -293,10 +365,6 @@
 					<p>Preact + TypeScript</p>
 				</div>
 				<div class="spec-item">
-					<h4>Build Tool</h4>
-					<p>Vite</p>
-				</div>
-				<div class="spec-item">
 					<h4>Standards</h4>
 					<p>WCAG 2.1/2.2 AA</p>
 				</div>
@@ -305,6 +373,28 @@
 	</div>
 
 	<div class="container">
+		<section class="faq">
+			<div class="section-title">Frequently Asked Questions</div>
+			<div class="faq-grid">
+				<div class="faq-item">
+					<h3>How does the freemium model work?</h3>
+					<p>You get 5 free scans per month. The counter resets on the 1st of each month. Upgrade to Pro for unlimited scans and support ongoing development.</p>
+				</div>
+				<div class="faq-item">
+					<h3>How do I get a Pro license?</h3>
+					<p>Email hello@a11ylens.com with "A11y Lens Pro License" in the subject. We'll send you a license key and payment instructions. Enter the key in Settings to activate Pro. Your license works on all your devices.</p>
+				</div>
+				<div class="faq-item">
+					<h3>Does A11y Lens catch all accessibility issues?</h3>
+					<p>No automated tool catches everything. A11y Lens finds common WCAG violations, but manual testing is still needed for complete accessibility coverage—especially for keyboard navigation, screen reader compatibility, and contextual issues.</p>
+				</div>
+				<div class="faq-item">
+					<h3>Is my data collected or sent to a server?</h3>
+					<p>No. A11y Lens runs entirely in your browser. Scans happen locally, and no data is sent to external servers. Your privacy is protected.</p>
+				</div>
+			</div>
+		</section>
+
 		<footer>
 			<p>&copy; 2025 A11y Lens. Built for accessible web development.</p>
 		</footer>

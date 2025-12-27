@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { validateLicenseKey } from '@/lib/licenseValidator';
 
 interface SettingsPanelProps {
 	licenseKey: string;
@@ -17,11 +18,6 @@ export function SettingsPanel({
 	const [error, setError] = useState<string | null>(null);
 
 	const handleSave = () => {
-		const key = inputValue.toUpperCase();
-
-		// Validate format: XXXX-XXXX-XXXX-XXXX
-		const pattern = /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
-
 		if (!inputValue) {
 			setError(null);
 			onLicenseKeyChange('');
@@ -29,56 +25,15 @@ export function SettingsPanel({
 			return;
 		}
 
-		if (!pattern.test(key)) {
-			setError('Invalid license key format');
-			return;
-		}
+		const result = validateLicenseKey(inputValue);
 
-		const sections = key.split('-');
-		if (sections.length !== 4) {
-			setError('Invalid license key format');
-			return;
-		}
-
-		// Validate hidden pairs
-		if (!sections[0]!.includes('2') || !sections[0]!.includes('Y') ||
-			!sections[1]!.includes('0') || !sections[1]!.includes('L') ||
-			!sections[2]!.includes('2') || !sections[2]!.includes('L') ||
-			!sections[3]!.includes('5') || !sections[3]!.includes('A')) {
-			setError('Invalid license key');
-			return;
-		}
-
-		// Decode and validate expiration
-		const yearChar = sections[2]![0]!;
-		const monthChar = sections[3]![0]!;
-
-		const yearOffset = yearChar >= '0' && yearChar <= '9'
-			? parseInt(yearChar, 10)
-			: yearChar.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
-		const expiryYear = 2025 + yearOffset;
-
-		const expiryMonth = monthChar >= '1' && monthChar <= '9'
-			? parseInt(monthChar, 10)
-			: monthChar.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
-
-		if (expiryMonth < 1 || expiryMonth > 12) {
-			setError('Invalid license key');
-			return;
-		}
-
-		// Check if expired
-		const now = new Date();
-		const currentYear = now.getFullYear();
-		const currentMonth = now.getMonth() + 1;
-
-		if (expiryYear < currentYear || (expiryYear === currentYear && expiryMonth < currentMonth)) {
-			setError('License key has expired');
+		if (!result.valid) {
+			setError(result.error || 'Invalid license key');
 			return;
 		}
 
 		setError(null);
-		onLicenseKeyChange(key);
+		onLicenseKeyChange(inputValue.toUpperCase());
 		onClose();
 	};
 
@@ -186,26 +141,48 @@ export function SettingsPanel({
 					<p class="mt-0.5 text-xs text-primary-600">
 						Unlimited scans for $12/month
 					</p>
-					<a
-						href="https://a11ylens.com"
-						target="_blank"
-						rel="noopener noreferrer"
-						class="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary-700 hover:underline"
-					>
-						Get Pro
-						<svg
-							class="h-4 w-4"
-							viewBox="0 0 20 20"
-							fill="currentColor"
-							aria-hidden="true"
+					<div class="mt-3 flex flex-col gap-2">
+						<a
+							href="mailto:hello@a11ylens.com?subject=A11y%20Lens%20Pro%20License"
+							class="inline-flex items-center justify-center gap-2 rounded-md bg-primary-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700"
 						>
-							<path
-								fill-rule="evenodd"
-								d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z"
-								clip-rule="evenodd"
-							/>
-						</svg>
-					</a>
+							<svg
+								class="h-4 w-4"
+								viewBox="0 0 20 20"
+								fill="currentColor"
+								aria-hidden="true"
+							>
+								<path d="M3 4a2 2 0 00-2 2v1.161l8.441 4.221a1.25 1.25 0 001.118 0L19 7.162V6a2 2 0 00-2-2H3z" />
+								<path d="M19 8.839l-7.77 3.885a2.75 2.75 0 01-2.46 0L1 8.839V14a2 2 0 002 2h14a2 2 0 002-2V8.839z" />
+							</svg>
+							Email us to purchase
+						</a>
+						<a
+							href="https://a11ylens.com"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="inline-flex items-center justify-center gap-1 text-xs text-primary-700 hover:underline"
+						>
+							Learn more
+							<svg
+								class="h-3 w-3"
+								viewBox="0 0 20 20"
+								fill="currentColor"
+								aria-hidden="true"
+							>
+								<path
+									fill-rule="evenodd"
+									d="M4.25 5.5a.75.75 0 00-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 00.75-.75v-4a.75.75 0 011.5 0v4A2.25 2.25 0 0112.75 17h-8.5A2.25 2.25 0 012 14.75v-8.5A2.25 2.25 0 014.25 4h5a.75.75 0 010 1.5h-5z"
+									clip-rule="evenodd"
+								/>
+								<path
+									fill-rule="evenodd"
+									d="M6.194 12.753a.75.75 0 001.06.053L16.5 4.44v2.81a.75.75 0 001.5 0v-4.5a.75.75 0 00-.75-.75h-4.5a.75.75 0 000 1.5h2.553l-9.056 8.194a.75.75 0 00-.053 1.06z"
+									clip-rule="evenodd"
+								/>
+							</svg>
+						</a>
+					</div>
 				</div>
 			)}
 		</div>

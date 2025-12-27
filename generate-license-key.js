@@ -3,6 +3,14 @@
 /**
  * License Key Generator for A11y Lens
  *
+ * ⚠️  TESTING ONLY - NOT FOR PRODUCTION USE
+ *
+ * This script is included in the repository for development and testing purposes only.
+ * In production, license keys should be generated server-side with proper validation,
+ * revocation capabilities, and secure key management.
+ *
+ * TODO: Move to private server infrastructure before commercial release.
+ *
  * Format: XXXX-XXXX-XXXX-XXXX
  *
  * Hidden validation:

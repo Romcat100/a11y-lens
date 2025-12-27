@@ -86,8 +86,9 @@ export function SeverityGroup({
 				</svg>
 			</button>
 
-			<div class="grid transition-all duration-200 ease-in-out" style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }}><div class="overflow-hidden">{ (
-				<ul class="mt-2 space-y-2 pl-5">
+			<div class="grid transition-all duration-200 ease-in-out" style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }}>
+				<div class="overflow-hidden">
+					<ul class="mt-2 space-y-2 pl-5">
 					{violations.map((violation) => (
 						<li key={violation.id}>
 							<IssueCard
@@ -96,8 +97,9 @@ export function SeverityGroup({
 							/>
 						</li>
 					))}
-				</ul>
-			)}</div></div>
+					</ul>
+				</div>
+			</div>
 		</div>
 	);
 }
