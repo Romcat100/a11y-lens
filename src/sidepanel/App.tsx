@@ -71,69 +71,92 @@ export function App() {
 	}
 
 	return (
-		<div class="min-h-screen bg-surface p-4">
-			<Header
-				scansRemaining={scansRemaining}
-				isPro={isPro}
-				onSettingsClick={() => setShowSettings(!showSettings)}
-			/>
-
-			{/* Settings Panel (expandable) */}
-			{showSettings && (
-				<div class="mb-4 animate-fadeIn">
-					<SettingsPanel
-						licenseKey={licenseKey}
-						onLicenseKeyChange={setLicenseKey}
-						onClose={() => setShowSettings(false)}
-						isPro={isPro}
-					/>
-				</div>
-			)}
-
-			{/* Upgrade Banner */}
-			{!isPro && (
-				<UpgradeBanner
+		<div class="flex min-h-screen flex-col bg-surface p-4">
+			<div class="flex-1">
+				<Header
 					scansRemaining={scansRemaining}
-					onUpgradeClick={() => {}}
+					isPro={isPro}
+					onSettingsClick={() => setShowSettings(!showSettings)}
 				/>
-			)}
 
-			{/* WCAG Toggle */}
-			<WcagToggle
-				value={wcagLevel}
-				onChange={setWcagLevel}
-				disabled={isScanning}
-			/>
+				{/* Settings Panel (expandable) */}
+				{showSettings && (
+					<div class="mb-4 animate-fadeIn">
+						<SettingsPanel
+							licenseKey={licenseKey}
+							onLicenseKeyChange={setLicenseKey}
+							onClose={() => setShowSettings(false)}
+							isPro={isPro}
+						/>
+					</div>
+				)}
 
-			{/* Scan Button */}
-			<ScanButton
-				onClick={handleScan}
-				isScanning={isScanning}
-				disabled={!canScan}
-			/>
+				{/* Upgrade Banner */}
+				{!isPro && (
+					<UpgradeBanner
+						scansRemaining={scansRemaining}
+						onUpgradeClick={() => {}}
+					/>
+				)}
 
-			{/* Error State */}
-			{state.status === 'error' && (
-				<div class="mb-4 rounded-xl border border-critical/20 bg-critical/10 p-4">
-					<p class="font-medium text-critical">Scan failed</p>
-					<p class="mt-1 text-sm text-critical/80">{state.error}</p>
-				</div>
-			)}
-
-			{/* Results */}
-			{state.status === 'idle' && <EmptyState />}
-
-			{results !== null && !hasViolations && (
-				<SuccessState wcagLevel={scannedWcagLevel} />
-			)}
-
-			{results !== null && hasViolations && (
-				<ResultsPanel
-					results={results}
-					onHighlight={highlightElement}
-					wcagLevel={scannedWcagLevel}
+				{/* WCAG Toggle */}
+				<WcagToggle
+					value={wcagLevel}
+					onChange={setWcagLevel}
+					disabled={isScanning}
 				/>
-			)}
+
+				{/* Scan Button */}
+				<ScanButton
+					onClick={handleScan}
+					isScanning={isScanning}
+					disabled={!canScan}
+				/>
+
+				{/* Error State */}
+				{state.status === 'error' && (
+					<div class="mb-4 rounded-xl border border-critical/20 bg-critical/10 p-4">
+						<p class="font-medium text-critical">Scan failed</p>
+						<p class="mt-1 text-sm text-critical/80">{state.error}</p>
+					</div>
+				)}
+
+				{/* Results */}
+				{state.status === 'idle' && <EmptyState />}
+
+				{results !== null && !hasViolations && (
+					<SuccessState wcagLevel={scannedWcagLevel} />
+				)}
+
+				{results !== null && hasViolations && (
+					<ResultsPanel
+						results={results}
+						onHighlight={highlightElement}
+						wcagLevel={scannedWcagLevel}
+					/>
+				)}
+			</div>
+
+			{/* Footer */}
+			<footer class="mt-8 border-t border-border pt-4 text-center text-xs text-text-tertiary">
+				<a
+					href="https://a11ylens.pages.dev/privacy-policy"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="hover:text-text-secondary underline"
+				>
+					Privacy
+				</a>
+				{' · '}
+				<a
+					href="https://a11ylens.pages.dev/terms-and-conditions"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="hover:text-text-secondary underline"
+				>
+					Terms
+				</a>
+			</footer>
 		</div>
 	);
 }

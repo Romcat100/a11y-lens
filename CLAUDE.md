@@ -30,7 +30,7 @@ Chrome extension for accessibility scanning.
 - Always run `npm run build` after making code changes
 - Extension loads from dist/ not src/
 - Changes won't appear until built and extension reloaded
-- Don't run tests during vibe coding sessions unless asked
+- When developing, run relevant tests only as needed
 
 ## Cross-Platform
 

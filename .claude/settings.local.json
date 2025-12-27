@@ -14,7 +14,8 @@
       "Bash(findstr:*)",
       "Bash(dir:*)",
       "Bash(npm run test:run:*)",
-      "Bash(npm run test:coverage:*)"
+      "Bash(npm run test:coverage:*)",
+      "Bash(git mv:*)"
     ]
   }
 }
