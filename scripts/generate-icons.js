@@ -271,7 +271,7 @@ if (!existsSync(iconsDir)) {
 }
 
 // Generate icons at required sizes
-const sizes = [16, 32, 48, 128];
+const sizes = [16, 32, 48, 128, 288];
 
 for (const size of sizes) {
 	const png = createPNG(size);
