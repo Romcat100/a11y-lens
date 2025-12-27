@@ -1,18 +1,20 @@
 # A11y Lens
 
-A11y Lens (pronounced "Ally Lens") is a Chrome browser extension that scans webpages for accessibility violations and shows developers how to fix them.
+A11y Lens (pronounced "Ally Lens") is a professional Chrome extension that scans webpages for accessibility violations and generates exportable HTML or PDF reports.
 
-Built with [axe-core](https://github.com/dequelabs/axe-core), the industry-standard accessibility testing engine, A11y Lens makes it easy to identify and fix accessibility issues during development.
+Built with [axe-core](https://github.com/dequelabs/axe-core), the industry-standard accessibility testing engine, A11y Lens helps developers, designers, and accessibility professionals identify issues, understand fixes, and share results with their teams.
 
 ## Features
 
-- **Comprehensive WCAG Scanning**: Test against WCAG 2.1 AA and WCAG 2.2 AA standards
-- **Detailed Violation Reports**: See exactly what's wrong, where it's located, and how to fix it
-- **Visual Highlighting**: Click on any violation to highlight the affected element on the page
-- **Iframe Support**: Scans accessibility issues within iframes
+- **Export to HTML & PDF**: Generate shareable reports with one click. Includes all violation details, WCAG references, severity classifications, and remediation guidance.
+- **Comprehensive WCAG Scanning**: Powered by axe-core, test against WCAG 2.1 AA and WCAG 2.2 AA standards
+- **Detailed Violation Reports**: See exactly what's wrong, where it's located, affected code snippets, and step-by-step fix instructions
+- **Visual Highlighting**: Click on any violation to highlight the affected element on the page with severity-coded outlines
+- **Severity Grouping**: Violations organized by impact level (Critical, Serious, Moderate, Minor)
 - **Side Panel Interface**: Non-intrusive scanning experience using Chrome's side panel API
-- **Free Tier**: 5 free scans per month for casual users
-- **Pro Version**: Unlimited scans with license key activation
+- **Iframe Support**: Scans accessibility issues within iframes
+- **Free Tier**: 5 free scans per month for evaluation
+- **Pro Version**: Unlimited scans and exports ($12/month)
 
 ## Installation
 
@@ -108,7 +110,7 @@ A11y Lens is built as a Chrome Manifest V3 extension with the following structur
 A11y Lens uses a client-side license key system for the Pro version:
 
 - Free users get 5 scans per month (resets monthly)
-- Pro license keys unlock unlimited scans
+- Pro license keys unlock unlimited scans and exports ($12/month)
 - License keys include an expiration date
 - Validation happens entirely in the extension (no server required)
 
@@ -157,6 +159,7 @@ A11y Lens:
 
 - Does not collect any user data
 - Does not send scan results to external servers
+- All reports are generated locally on your machine
 - Stores only scan count and license key locally
 - Does not track browsing history
 
