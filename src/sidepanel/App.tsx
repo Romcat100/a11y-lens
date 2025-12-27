@@ -57,6 +57,7 @@ export function App() {
 	const isScanning = state.status === 'scanning';
 	const results = state.status === 'success' ? state.results : null;
 	const hasViolations = results !== null && results.violations.length > 0;
+	const scannedWcagLevel = state.scannedWcagLevel || wcagLevel;
 
 	if (isLoading) {
 		return (
@@ -123,13 +124,14 @@ export function App() {
 			{state.status === 'idle' && <EmptyState />}
 
 			{results !== null && !hasViolations && (
-				<SuccessState wcagLevel={wcagLevel} />
+				<SuccessState wcagLevel={scannedWcagLevel} />
 			)}
 
 			{results !== null && hasViolations && (
 				<ResultsPanel
 					results={results}
 					onHighlight={highlightElement}
+					wcagLevel={scannedWcagLevel}
 				/>
 			)}
 		</div>

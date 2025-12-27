@@ -10,6 +10,7 @@ export interface ScanState {
 	status: 'idle' | 'scanning' | 'success' | 'error';
 	results: AxeResults | null;
 	error: string | null;
+	scannedWcagLevel: WcagLevel | null;
 }
 
 export interface UseScanner {
@@ -25,10 +26,11 @@ export function useScanner(): UseScanner {
 		status: 'idle',
 		results: null,
 		error: null,
+		scannedWcagLevel: null,
 	});
 
 	const scan = useCallback(async (wcagLevel: WcagLevel): Promise<void> => {
-		setState({ status: 'scanning', results: null, error: null });
+		setState({ status: 'scanning', results: null, error: null, scannedWcagLevel: null });
 
 		try {
 			const message: ScanRequest = {
@@ -46,6 +48,7 @@ export function useScanner(): UseScanner {
 					status: 'success',
 					results: response.results,
 					error: null,
+					scannedWcagLevel: wcagLevel,
 				});
 
 				// Highlight all violations on the page
@@ -58,6 +61,7 @@ export function useScanner(): UseScanner {
 					status: 'error',
 					results: null,
 					error: response.error,
+					scannedWcagLevel: null,
 				});
 			}
 		} catch (error) {
@@ -65,6 +69,7 @@ export function useScanner(): UseScanner {
 				status: 'error',
 				results: null,
 				error: error instanceof Error ? error.message : 'Scan failed',
+				scannedWcagLevel: null,
 			});
 		}
 	}, []);
@@ -92,7 +97,7 @@ export function useScanner(): UseScanner {
 	}, []);
 
 	const clearResults = useCallback((): void => {
-		setState({ status: 'idle', results: null, error: null });
+		setState({ status: 'idle', results: null, error: null, scannedWcagLevel: null });
 	}, []);
 
 	return { state, scan, highlightElement, clearHighlight, clearResults };
