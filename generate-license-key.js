@@ -14,12 +14,12 @@
  * Format: XXXX-XXXX-XXXX-XXXX
  *
  * Hidden validation:
- * - Section 1: Must contain both '2' and 'Y'
- * - Section 2: Must contain both '0' and 'L'
+ * - Section 1: First char = day tens digit (0-3), must contain both '2' and 'Y'
+ * - Section 2: First char = day ones digit (0-9), must contain both '0' and 'L'
  * - Section 3: First char = year (offset from 2025), must contain both '2' and 'L'
  * - Section 4: First char = month (1-9, A=10, B=11, C=12), must contain both '5' and 'A'
  *
- * This encodes "2025" and "YLLA" across the sections, plus expiration date.
+ * This encodes "2025" and "YLLA" across the sections, plus expiration date (year/month/day).
  */
 
 const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -88,10 +88,26 @@ function encodeMonth(month) {
  * Generate a complete valid license key
  * @param {number} expiryYear - Full year (e.g., 2026)
  * @param {number} expiryMonth - Month (1-12)
+ * @param {number} expiryDay - Day (1-31)
  */
-function generateLicenseKey(expiryYear, expiryMonth) {
-	const section1 = generateSection('2', 'Y');
-	const section2 = generateSection('0', 'L');
+function generateLicenseKey(expiryYear, expiryMonth, expiryDay) {
+	if (expiryDay < 1 || expiryDay > 31) {
+		throw new Error(`Day ${expiryDay} out of range (1-31)`);
+	}
+
+	// Encode day as two digits
+	const dayTens = Math.floor(expiryDay / 10).toString();
+	const dayOnes = (expiryDay % 10).toString();
+
+	// Section 1: Day tens at position 0, then 2, Y, and random (last 3 shuffled)
+	const section1Rest = ['2', 'Y', randomChar()];
+	shuffle(section1Rest);
+	const section1 = dayTens + section1Rest.join('');
+
+	// Section 2: Day ones at position 0, then 0, L, and random (last 3 shuffled)
+	const section2Rest = ['0', 'L', randomChar()];
+	shuffle(section2Rest);
+	const section2 = dayOnes + section2Rest.join('');
 
 	// Section 3: Year at position 0, then 2, L, and random (last 3 shuffled)
 	const yearChar = encodeYear(expiryYear);
@@ -131,27 +147,39 @@ function validateLicenseKey(key) {
 	if (!sections[3].includes('5') || !sections[3].includes('A')) return false;
 
 	// Decode expiration
+	const dayTensChar = sections[0][0];
+	const dayOnesChar = sections[1][0];
 	const yearChar = sections[2][0];
 	const monthChar = sections[3][0];
 
+	// Decode day
+	const dayTens = parseInt(dayTensChar, 10);
+	const dayOnes = parseInt(dayOnesChar, 10);
+	if (isNaN(dayTens) || isNaN(dayOnes)) return false;
+	const expiryDay = dayTens * 10 + dayOnes;
+	if (expiryDay < 1 || expiryDay > 31) return false;
+
+	// Decode year
 	const yearOffset = yearChar >= '0' && yearChar <= '9'
 		? parseInt(yearChar, 10)
 		: yearChar.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
 	const expiryYear = 2025 + yearOffset;
 
+	// Decode month
 	const expiryMonth = monthChar >= '1' && monthChar <= '9'
 		? parseInt(monthChar, 10)
 		: monthChar.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
 
 	if (expiryMonth < 1 || expiryMonth > 12) return false;
 
-	// Check if expired
-	const now = new Date();
-	const currentYear = now.getFullYear();
-	const currentMonth = now.getMonth() + 1;
+	// Check if expired (key expires at the end of the expiry day)
+	const expiryDate = new Date(expiryYear, expiryMonth - 1, expiryDay + 1);
+	expiryDate.setHours(0, 0, 0, 0);
 
-	if (expiryYear < currentYear) return false;
-	if (expiryYear === currentYear && expiryMonth < currentMonth) return false;
+	const today = new Date();
+	today.setHours(0, 0, 0, 0);
+
+	if (today >= expiryDate) return false;
 
 	return true;
 }
@@ -161,39 +189,52 @@ function validateLicenseKey(key) {
  */
 function decodeExpiration(key) {
 	const sections = key.split('-');
+	const dayTensChar = sections[0][0];
+	const dayOnesChar = sections[1][0];
 	const yearChar = sections[2][0];
 	const monthChar = sections[3][0];
 
+	// Decode day
+	const dayTens = parseInt(dayTensChar, 10);
+	const dayOnes = parseInt(dayOnesChar, 10);
+	const day = dayTens * 10 + dayOnes;
+
+	// Decode year
 	const yearOffset = yearChar >= '0' && yearChar <= '9'
 		? parseInt(yearChar, 10)
 		: yearChar.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
 	const year = 2025 + yearOffset;
 
+	// Decode month
 	const month = monthChar >= '1' && monthChar <= '9'
 		? parseInt(monthChar, 10)
 		: monthChar.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
 
-	return { year, month };
+	return { year, month, day };
 }
 
 // CLI interface
 const args = process.argv.slice(2);
 
-if (args.length < 2) {
-	console.error('Usage: node generate-license-key.js <year> <month> [count]');
+if (args.length < 3) {
+	console.error('Usage: node generate-license-key.js <year> <month> <day> [count]');
 	console.error('  year:  Expiry year (2025-2060)');
 	console.error('  month: Expiry month (1-12)');
+	console.error('  day:   Expiry day (1-31)');
 	console.error('  count: Number of keys to generate (default: 1)');
 	console.error('');
 	console.error('Examples:');
-	console.error('  node generate-license-key.js 2026 3     # Expires March 2026');
-	console.error('  node generate-license-key.js 2026 3 10  # Generate 10 keys');
+	console.error('  node generate-license-key.js 2026 1 27      # Expires Jan 27, 2026');
+	console.error('  node generate-license-key.js 2026 1 27 10   # Generate 10 keys');
+	console.error('');
+	console.error('Note: Keys expire at the end of the specified day (11:59:59 PM)');
 	process.exit(1);
 }
 
 const expiryYear = parseInt(args[0], 10);
 const expiryMonth = parseInt(args[1], 10);
-const count = args[2] ? parseInt(args[2], 10) : 1;
+const expiryDay = parseInt(args[2], 10);
+const count = args[3] ? parseInt(args[3], 10) : 1;
 
 if (isNaN(expiryYear) || expiryYear < 2025 || expiryYear > 2060) {
 	console.error(`Error: Year must be between 2025 and 2060 (got ${args[0]})`);
@@ -205,16 +246,21 @@ if (isNaN(expiryMonth) || expiryMonth < 1 || expiryMonth > 12) {
 	process.exit(1);
 }
 
+if (isNaN(expiryDay) || expiryDay < 1 || expiryDay > 31) {
+	console.error(`Error: Day must be between 1 and 31 (got ${args[2]})`);
+	process.exit(1);
+}
+
 if (isNaN(count) || count < 1) {
-	console.error(`Error: Count must be a positive number (got ${args[2]})`);
+	console.error(`Error: Count must be a positive number (got ${args[3]})`);
 	process.exit(1);
 }
 
 const monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-console.log(`Generating ${count} key${count > 1 ? 's' : ''} expiring ${monthNames[expiryMonth]} ${expiryYear}...\n`);
+console.log(`Generating ${count} key${count > 1 ? 's' : ''} expiring ${monthNames[expiryMonth]} ${expiryDay}, ${expiryYear}...\n`);
 
 for (let i = 0; i < count; i++) {
-	const key = generateLicenseKey(expiryYear, expiryMonth);
+	const key = generateLicenseKey(expiryYear, expiryMonth, expiryDay);
 
 	// Validate to ensure correctness
 	if (!validateLicenseKey(key)) {
@@ -223,7 +269,7 @@ for (let i = 0; i < count; i++) {
 	}
 
 	const decoded = decodeExpiration(key);
-	console.log(`${key}  (expires ${decoded.year}-${String(decoded.month).padStart(2, '0')})`);
+	console.log(`${key}  (expires ${decoded.year}-${String(decoded.month).padStart(2, '0')}-${String(decoded.day).padStart(2, '0')})`);
 }
 
 console.log(`\n✓ Generated ${count} valid key${count > 1 ? 's' : ''}`);

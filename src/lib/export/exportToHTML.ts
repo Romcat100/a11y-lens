@@ -131,6 +131,11 @@ function getStyles(): string {
 			margin-bottom: 0.25rem;
 		}
 
+		.metadata-item span:not(.metadata-label) {
+			overflow-wrap: break-word;
+			word-wrap: break-word;
+		}
+
 		.summary {
 			padding: 2rem;
 			border-bottom: 1px solid #e5e7eb;

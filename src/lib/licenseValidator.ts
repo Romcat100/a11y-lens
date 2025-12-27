@@ -5,12 +5,12 @@
  * XXXX-XXXX-XXXX-XXXX
  *
  * Validation rules:
- * - Section 1: Must contain both '2' and 'Y'
- * - Section 2: Must contain both '0' and 'L'
+ * - Section 1: First char = day tens digit (0-3), must contain both '2' and 'Y'
+ * - Section 2: First char = day ones digit (0-9), must contain both '0' and 'L'
  * - Section 3: First char = year (offset from 2025), must contain both '2' and 'L'
  * - Section 4: First char = month (1-9, A=10, B=11, C=12), must contain both '5' and 'A'
  *
- * This encodes "2025" and "YLLA" across the sections, plus expiration date.
+ * This encodes "2025" and "YLLA" across the sections, plus expiration date (year/month/day).
  */
 
 export interface LicenseValidationResult {
@@ -18,6 +18,7 @@ export interface LicenseValidationResult {
 	error?: string;
 	expiryYear?: number;
 	expiryMonth?: number;
+	expiryDay?: number;
 }
 
 /**
@@ -61,14 +62,30 @@ export function validateLicenseKey(key: string): LicenseValidationResult {
 	}
 
 	// Decode and validate expiration
+	const dayTensChar = sections[0]![0]!;
+	const dayOnesChar = sections[1]![0]!;
 	const yearChar = sections[2]![0]!;
 	const monthChar = sections[3]![0]!;
 
+	// Decode day (0-31)
+	const dayTens = parseInt(dayTensChar, 10);
+	const dayOnes = parseInt(dayOnesChar, 10);
+	if (isNaN(dayTens) || isNaN(dayOnes)) {
+		return { valid: false, error: 'Invalid license key' };
+	}
+	const expiryDay = dayTens * 10 + dayOnes;
+
+	if (expiryDay < 1 || expiryDay > 31) {
+		return { valid: false, error: 'Invalid license key' };
+	}
+
+	// Decode year (2025-2060)
 	const yearOffset = yearChar >= '0' && yearChar <= '9'
 		? parseInt(yearChar, 10)
 		: yearChar.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
 	const expiryYear = 2025 + yearOffset;
 
+	// Decode month (1-12)
 	const expiryMonth = monthChar >= '1' && monthChar <= '9'
 		? parseInt(monthChar, 10)
 		: monthChar.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
@@ -77,20 +94,18 @@ export function validateLicenseKey(key: string): LicenseValidationResult {
 		return { valid: false, error: 'Invalid license key' };
 	}
 
-	// Check if expired
-	const now = new Date();
-	const currentYear = now.getFullYear();
-	const currentMonth = now.getMonth() + 1;
+	// Check if expired (key expires at the end of the expiry day)
+	const expiryDate = new Date(expiryYear, expiryMonth - 1, expiryDay + 1);
+	expiryDate.setHours(0, 0, 0, 0); // Start of the day after expiry
 
-	if (expiryYear < currentYear) {
+	const today = new Date();
+	today.setHours(0, 0, 0, 0); // Start of today
+
+	if (today >= expiryDate) {
 		return { valid: false, error: 'License key has expired' };
 	}
 
-	if (expiryYear === currentYear && expiryMonth < currentMonth) {
-		return { valid: false, error: 'License key has expired' };
-	}
-
-	return { valid: true, expiryYear, expiryMonth };
+	return { valid: true, expiryYear, expiryMonth, expiryDay };
 }
 
 /**
