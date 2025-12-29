@@ -270,8 +270,8 @@ if (!existsSync(iconsDir)) {
 	mkdirSync(iconsDir, { recursive: true });
 }
 
-// Generate icons at required sizes
-const sizes = [16, 32, 48, 128, 288];
+// Generate icons at required sizes (Chrome extension standard sizes)
+const sizes = [16, 32, 48, 128];
 
 for (const size of sizes) {
 	const png = createPNG(size);
