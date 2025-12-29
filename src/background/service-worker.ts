@@ -12,7 +12,7 @@ import type { SidePanelMessage, ContentScriptMessage } from '@/lib/messages';
 // Track which tabs have the content script injected
 const injectedTabs = new Set<number>();
 
-// Enable side panel to open on action click
+// Enable side panel to open on action click (also triggered by keyboard shortcut)
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 
 // Listen for messages from side panel

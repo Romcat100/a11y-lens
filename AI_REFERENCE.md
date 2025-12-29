@@ -40,6 +40,7 @@
 - Visual highlighting of violations on the page (color-coded by severity)
 - Export to HTML, PDF, and JSON
 - Side panel interface (Chrome 114+ required)
+- Keyboard shortcut: `Alt+Shift+A` (customizable at `chrome://extensions/shortcuts`)
 - Iframe scanning support
 - Click-to-highlight affected elements
 
@@ -213,6 +214,7 @@ a11y-lens/
 | Add export format | `src/lib/export/`, `src/sidepanel/components/ExportButton.tsx` |
 | Modify storage | `src/sidepanel/hooks/useStorage.ts` |
 | Change license validation | `src/lib/licenseValidator.ts` |
+| Change keyboard shortcut | `public/manifest.json` (commands section) |
 
 ---
 

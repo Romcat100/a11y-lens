@@ -12,6 +12,7 @@ Built with [axe-core](https://github.com/dequelabs/axe-core), the industry-stand
 - **Visual Highlighting**: Click on any violation to highlight the affected element on the page with severity-coded outlines
 - **Severity Grouping**: Violations organized by impact level (Critical, Serious, Moderate, Minor)
 - **Side Panel Interface**: Non-intrusive scanning experience using Chrome's side panel API
+- **Keyboard Shortcut**: Quick access with `Alt+Shift+A` (customizable)
 - **Iframe Support**: Scans accessibility issues within iframes
 - **Free Tier**: 10 free scans per 30-day period for evaluation
 - **Pro Version**: Unlimited scans and exports ($12/month)
@@ -21,8 +22,10 @@ Built with [axe-core](https://github.com/dequelabs/axe-core), the industry-stand
 ### For Users
 
 1. Download the latest release from the Chrome Web Store (coming soon)
-2. Click the A11y Lens icon in your browser toolbar
+2. Click the A11y Lens icon in your browser toolbar (or press `Alt+Shift+A`)
 3. Click "Scan Page" to analyze the current page
+
+**Tip:** Customize the keyboard shortcut at `chrome://extensions/shortcuts`
 
 ### For Development
 
