@@ -26,11 +26,17 @@ export interface UseStorage {
 	isLoading: boolean;
 }
 
-function getCurrentMonthString(): string {
-	const date = new Date();
-	const year = date.getFullYear();
-	const month = String(date.getMonth() + 1).padStart(2, '0');
-	return `${year}-${month}`;
+const PERIOD_DAYS = 30;
+
+function getCurrentDateString(): string {
+	const iso = new Date().toISOString();
+	return iso.slice(0, 10); // "YYYY-MM-DD"
+}
+
+function daysSinceDate(dateString: string): number {
+	const storedDate = Date.parse(dateString);
+	if (isNaN(storedDate)) return Infinity; // Invalid date triggers reset
+	return (Date.now() - storedDate) / (1000 * 60 * 60 * 24);
 }
 
 export function useStorage(): UseStorage {
@@ -47,26 +53,27 @@ export function useStorage(): UseStorage {
 					'licenseKey',
 				]);
 
-				const currentMonth = getCurrentMonthString();
 				const storedDate = typeof result._meta_d === 'string' ? result._meta_d : '';
-
-				// Reset count if it's a new month
 				const storedCount = typeof result._meta_c === 'number' ? result._meta_c : 0;
-				const scanCount = storedDate === currentMonth ? storedCount : 0;
+
+				// Reset count if 30+ days have passed since period start
+				const shouldReset = daysSinceDate(storedDate) >= PERIOD_DAYS;
+				const scanCount = shouldReset ? 0 : storedCount;
+				const periodStart = shouldReset ? getCurrentDateString() : storedDate;
 
 				const licenseKey = typeof result.licenseKey === 'string' ? result.licenseKey : '';
 
 				setData({
 					scanCount,
-					scanDate: currentMonth,
+					scanDate: periodStart,
 					licenseKey,
 				});
 
-				// Update storage if month changed
-				if (storedDate !== currentMonth) {
+				// Update storage if period reset
+				if (shouldReset) {
 					await chrome.storage.local.set({
 						_meta_c: 0,
-						_meta_d: currentMonth,
+						_meta_d: periodStart,
 					});
 				}
 			} catch (error) {
@@ -81,23 +88,24 @@ export function useStorage(): UseStorage {
 
 	const incrementScanCount = useCallback(async (): Promise<void> => {
 		const newCount = data.scanCount + 1;
-		const currentMonth = getCurrentMonthString();
+		// Keep the existing period start date (set on first scan or after reset)
+		const periodStart = data.scanDate || getCurrentDateString();
 
 		try {
 			await chrome.storage.local.set({
 				_meta_c: newCount,
-				_meta_d: currentMonth,
+				_meta_d: periodStart,
 			});
 
 			setData((prev) => ({
 				...prev,
 				scanCount: newCount,
-				scanDate: currentMonth,
+				scanDate: periodStart,
 			}));
 		} catch (error) {
 			console.error('[A11y Lens] Failed to update scan count:', error);
 		}
-	}, [data.scanCount]);
+	}, [data.scanCount, data.scanDate]);
 
 	const setLicenseKey = useCallback(async (key: string): Promise<void> => {
 		try {

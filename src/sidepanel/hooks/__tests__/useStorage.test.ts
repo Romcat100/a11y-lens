@@ -44,7 +44,7 @@ describe('useStorage', () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
 				_meta_c: 3,
-				_meta_d: '2025-06',
+				_meta_d: '2025-06-01', // Within 30 days of test date (2025-06-15)
 				licenseKey: 'TEST-KEY',
 			});
 
@@ -70,13 +70,13 @@ describe('useStorage', () => {
 			expect(result.current.scansRemaining).toBe(10);
 		});
 
-		it('should reset scan count if new month', async () => {
-			vi.setSystemTime(new Date('2025-07-01T12:00:00Z'));
+		it('should reset scan count after 30 days', async () => {
+			vi.setSystemTime(new Date('2025-07-15T12:00:00Z'));
 
 			const store = (chrome.storage.local as any);
 			store._setStore({
 				_meta_c: 10,
-				_meta_d: '2025-06',
+				_meta_d: '2025-06-01', // 44 days before test date
 				licenseKey: '',
 			});
 
@@ -89,15 +89,15 @@ describe('useStorage', () => {
 			expect(result.current.scanCount).toBe(0);
 			expect(chrome.storage.local.set).toHaveBeenCalledWith({
 				_meta_c: 0,
-				_meta_d: '2025-07',
+				_meta_d: '2025-07-15',
 			});
 		});
 
-		it('should not reset if same month', async () => {
+		it('should not reset if within 30 days', async () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
 				_meta_c: 3,
-				_meta_d: '2025-06',
+				_meta_d: '2025-06-01', // 14 days before test date (2025-06-15)
 			});
 
 			const setMock = vi.mocked(chrome.storage.local.set);
@@ -151,7 +151,7 @@ describe('useStorage', () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
 				_meta_c: 2,
-				_meta_d: '2025-06',
+				_meta_d: '2025-06-01',
 			});
 
 			const { result } = renderHook(() => useStorage());
@@ -168,7 +168,7 @@ describe('useStorage', () => {
 
 			expect(chrome.storage.local.set).toHaveBeenCalledWith({
 				_meta_c: 3,
-				_meta_d: '2025-06',
+				_meta_d: '2025-06-01', // Preserves existing period start date
 			});
 		});
 
@@ -192,7 +192,7 @@ describe('useStorage', () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
 				_meta_c: 10,
-				_meta_d: '2025-06',
+				_meta_d: '2025-06-01',
 			});
 
 			const { result } = renderHook(() => useStorage());
@@ -236,7 +236,7 @@ describe('useStorage', () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
 				_meta_c: 2,
-				_meta_d: '2025-06',
+				_meta_d: '2025-06-01',
 				licenseKey: '',
 			});
 
@@ -253,7 +253,7 @@ describe('useStorage', () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
 				_meta_c: 10,
-				_meta_d: '2025-06',
+				_meta_d: '2025-06-01',
 			});
 
 			const { result } = renderHook(() => useStorage());
@@ -276,7 +276,7 @@ describe('useStorage', () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
 				_meta_c: 10,
-				_meta_d: '2025-06',
+				_meta_d: '2025-06-01',
 			});
 
 			const { result } = renderHook(() => useStorage());
@@ -290,7 +290,7 @@ describe('useStorage', () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
 				_meta_c: 9,
-				_meta_d: '2025-06',
+				_meta_d: '2025-06-01',
 			});
 
 			const { result } = renderHook(() => useStorage());
@@ -306,7 +306,7 @@ describe('useStorage', () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
 				_meta_c: 2,
-				_meta_d: '2025-06',
+				_meta_d: '2025-06-01',
 			});
 
 			const { result } = renderHook(() => useStorage());
@@ -320,7 +320,7 @@ describe('useStorage', () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
 				_meta_c: 10,
-				_meta_d: '2025-06',
+				_meta_d: '2025-06-01',
 			});
 
 			const { result } = renderHook(() => useStorage());
@@ -334,7 +334,7 @@ describe('useStorage', () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
 				_meta_c: 100,
-				_meta_d: '2025-06',
+				_meta_d: '2025-06-01',
 				licenseKey: '2Y5A-0L7B-2L9C-7A5D',
 			});
 
@@ -350,7 +350,7 @@ describe('useStorage', () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
 				_meta_c: 11,
-				_meta_d: '2025-06',
+				_meta_d: '2025-06-01',
 				licenseKey: '',
 			});
 
@@ -490,12 +490,12 @@ describe('useStorage', () => {
 		});
 	});
 
-	describe('monthly reset integration', () => {
-		it('should reset count when month changes', async () => {
+	describe('30-day period reset', () => {
+		it('should reset count after 30 days', async () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
 				_meta_c: 4,
-				_meta_d: '2025-05',
+				_meta_d: '2025-05-01', // 45 days before test date (2025-06-15)
 			});
 
 			const { result } = renderHook(() => useStorage());
@@ -508,7 +508,7 @@ describe('useStorage', () => {
 			expect(result.current.scansRemaining).toBe(10);
 			expect(chrome.storage.local.set).toHaveBeenCalledWith({
 				_meta_c: 0,
-				_meta_d: '2025-06',
+				_meta_d: '2025-06-15',
 			});
 		});
 
@@ -516,7 +516,7 @@ describe('useStorage', () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
 				_meta_c: 10,
-				_meta_d: '2025-05',
+				_meta_d: '2025-05-01', // 45 days before test date
 				licenseKey: 'PRESERVED-KEY',
 			});
 
