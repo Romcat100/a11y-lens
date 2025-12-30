@@ -1,47 +1,66 @@
 import { useState } from 'preact/hooks';
-import { validateLicenseKey } from '@/lib/licenseValidator';
+import { isLegacyKey } from '@/lib/licenseValidator';
 
 interface SettingsPanelProps {
 	licenseKey: string;
-	onLicenseKeyChange: (key: string) => void;
+	onLicenseKeyChange: (key: string) => Promise<{ success: boolean; error?: string }>;
+	onLicenseKeyRemove: () => Promise<void>;
 	onClose: () => void;
 	isPro: boolean;
+	isValidating: boolean;
+	activationLimit: number;
+	activationUsage: number;
 }
+
+// Placeholder URLs - update after Lemon Squeezy setup
+const CHECKOUT_URL_MONTHLY = 'https://a11ylens.lemonsqueezy.com/buy/monthly';
+const CHECKOUT_URL_ANNUAL = 'https://a11ylens.lemonsqueezy.com/buy/annual';
 
 export function SettingsPanel({
 	licenseKey,
 	onLicenseKeyChange,
+	onLicenseKeyRemove,
 	onClose,
 	isPro,
+	isValidating,
+	activationLimit,
+	activationUsage,
 }: SettingsPanelProps) {
 	const [inputValue, setInputValue] = useState(licenseKey);
 	const [error, setError] = useState<string | null>(null);
+	const [isSaving, setIsSaving] = useState(false);
 
-	const handleSave = () => {
+	const handleSave = async () => {
 		if (!inputValue) {
 			setError(null);
-			onLicenseKeyChange('');
+			await onLicenseKeyRemove();
 			onClose();
 			return;
 		}
 
-		const result = validateLicenseKey(inputValue);
+		setIsSaving(true);
+		setError(null);
 
-		if (!result.valid) {
+		const result = await onLicenseKeyChange(inputValue);
+
+		setIsSaving(false);
+
+		if (!result.success) {
 			setError(result.error || 'Invalid license key');
 			return;
 		}
 
-		setError(null);
-		onLicenseKeyChange(inputValue.toUpperCase());
 		onClose();
 	};
 
-	const handleClear = () => {
+	const handleClear = async () => {
 		setInputValue('');
-		onLicenseKeyChange('');
 		setError(null);
+		await onLicenseKeyRemove();
 	};
+
+	const isLegacy = licenseKey && isLegacyKey(licenseKey);
+	const showActivationCount = isPro && !isLegacy && activationLimit > 0;
 
 	return (
 		<div class="rounded-lg border border-border bg-surface-raised p-4">
@@ -85,15 +104,17 @@ export function SettingsPanel({
 							setInputValue((e.target as HTMLInputElement).value);
 							setError(null);
 						}}
-						placeholder="XXXX-XXXX-XXXX-XXXX"
-						class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text placeholder:text-text-tertiary focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+						placeholder="Enter license key"
+						disabled={isSaving || isValidating}
+						class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text placeholder:text-text-tertiary focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 disabled:opacity-50"
 					/>
 					<button
 						type="button"
 						onClick={handleSave}
-						class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700"
+						disabled={isSaving || isValidating}
+						class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 disabled:opacity-50"
 					>
-						Save
+						{isSaving || isValidating ? 'Validating...' : 'Save'}
 					</button>
 				</div>
 
@@ -117,6 +138,7 @@ export function SettingsPanel({
 						</svg>
 						<span class="text-sm text-green-600">
 							Pro license activated
+							{showActivationCount && ` (${activationUsage}/${activationLimit} devices)`}
 						</span>
 					</div>
 				)}
@@ -125,12 +147,50 @@ export function SettingsPanel({
 					<button
 						type="button"
 						onClick={handleClear}
-						class="mt-2 text-sm text-text-tertiary hover:text-text-secondary hover:underline"
+						disabled={isSaving || isValidating}
+						class="mt-2 text-sm text-text-tertiary hover:text-text-secondary hover:underline disabled:opacity-50"
 					>
 						Remove license key
 					</button>
 				)}
 			</div>
+
+			{/* Upgrade to Pro Section - only show if not Pro */}
+			{!isPro && (
+				<div class="mt-6 border-t border-border pt-4">
+					<h3 class="text-sm font-medium text-text">Upgrade to Pro</h3>
+					<p class="mt-1 text-xs text-text-tertiary">
+						Unlimited scans and exports
+					</p>
+
+					<div class="mt-3 grid grid-cols-2 gap-2">
+						<a
+							href={CHECKOUT_URL_MONTHLY}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="flex flex-col items-center rounded-lg border border-border bg-surface p-3 text-center transition-colors hover:border-primary-500 hover:bg-surface-sunken"
+						>
+							<span class="text-lg font-semibold text-text">$12</span>
+							<span class="text-xs text-text-secondary">per month</span>
+						</a>
+						<a
+							href={CHECKOUT_URL_ANNUAL}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="flex flex-col items-center rounded-lg border border-primary-500 bg-primary-500/5 p-3 text-center transition-colors hover:bg-primary-500/10"
+						>
+							<span class="text-lg font-semibold text-text">$99</span>
+							<span class="text-xs text-text-secondary">per year</span>
+							<span class="mt-1 rounded bg-primary-500/20 px-1.5 py-0.5 text-[10px] font-medium text-primary-700">
+								Save $45
+							</span>
+						</a>
+					</div>
+					<p class="mt-2 text-center text-[10px] text-text-tertiary">
+						License key sent via email after purchase
+					</p>
+				</div>
+			)}
 		</div>
 	);
 }

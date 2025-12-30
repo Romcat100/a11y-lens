@@ -116,3 +116,31 @@ export function validateLicenseKey(key: string): LicenseValidationResult {
 export function isValidLicenseKey(key: string): boolean {
 	return validateLicenseKey(key).valid;
 }
+
+/**
+ * Check if a license key is in the legacy format (XXXX-XXXX-XXXX-XXXX)
+ * vs the new Lemon Squeezy UUID format (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)
+ *
+ * Legacy keys: 4 groups of 4 alphanumeric characters
+ * New keys: UUID format (8-4-4-4-12 hex characters)
+ *
+ * @param key - The license key to check
+ * @returns true if the key is in the legacy format
+ */
+export function isLegacyKey(key: string): boolean {
+	if (!key) return false;
+
+	// Legacy format: XXXX-XXXX-XXXX-XXXX (4 groups of 4)
+	const legacyPattern = /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/i;
+
+	// UUID format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx (8-4-4-4-12)
+	const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+	// If it matches UUID, it's NOT legacy
+	if (uuidPattern.test(key)) {
+		return false;
+	}
+
+	// If it matches legacy format, it IS legacy
+	return legacyPattern.test(key);
+}

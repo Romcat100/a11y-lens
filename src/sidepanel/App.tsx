@@ -22,7 +22,11 @@ export function App() {
 		canScan,
 		incrementScanCount,
 		setLicenseKey,
+		removeLicenseKey,
 		isLoading,
+		isValidating,
+		activationLimit,
+		activationUsage,
 	} = useStorage();
 
 	// Clear highlights when side panel closes
@@ -85,8 +89,12 @@ export function App() {
 						<SettingsPanel
 							licenseKey={licenseKey}
 							onLicenseKeyChange={setLicenseKey}
+							onLicenseKeyRemove={removeLicenseKey}
 							onClose={() => setShowSettings(false)}
 							isPro={isPro}
+							isValidating={isValidating}
+							activationLimit={activationLimit}
+							activationUsage={activationUsage}
 						/>
 					</div>
 				)}

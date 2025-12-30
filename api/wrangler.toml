@@ -1,0 +1,13 @@
+name = "a11y-lens-api"
+main = "src/index.ts"
+compatibility_date = "2024-12-29"
+
+# Development settings
+[vars]
+ENVIRONMENT = "development"
+
+# Production secrets (set via wrangler secret put)
+# LEMONSQUEEZY_API_KEY
+# LEMONSQUEEZY_WEBHOOK_SECRET
+# LEMONSQUEEZY_STORE_ID
+# LEMONSQUEEZY_PRODUCT_ID

@@ -15,7 +15,9 @@
       "Bash(dir:*)",
       "Bash(npm run test:run:*)",
       "Bash(npm run test:coverage:*)",
-      "Bash(git mv:*)"
+      "Bash(git mv:*)",
+      "WebFetch(domain:docs.lemonsqueezy.com)",
+      "Bash(npx tsc:*)"
     ]
   }
 }
