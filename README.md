@@ -21,7 +21,7 @@ Built with [axe-core](https://github.com/dequelabs/axe-core), the industry-stand
 
 ### For Users
 
-1. Download the latest release from the Chrome Web Store (coming soon)
+1. Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/a11y-lens/aoenhagnfeldnkmemefecjhfoplihgpe)
 2. Click the A11y Lens icon in your browser toolbar (or press `Alt+Shift+A`)
 3. Click "Scan Page" to analyze the current page
 
