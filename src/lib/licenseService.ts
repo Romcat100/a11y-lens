@@ -5,8 +5,7 @@
  * and deactivate Lemon Squeezy license keys.
  */
 
-// TODO: Update to production URL when deployed
-const API_BASE = 'https://api.a11ylens.com';
+const API_BASE = 'https://a11y-lens-api.romneyben.workers.dev';
 
 export interface ActivationResult {
 	valid: boolean;

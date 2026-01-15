@@ -12,9 +12,8 @@ interface SettingsPanelProps {
 	activationUsage: number;
 }
 
-// Placeholder URLs - update after Lemon Squeezy setup
-const CHECKOUT_URL_MONTHLY = 'https://a11ylens.lemonsqueezy.com/buy/monthly';
-const CHECKOUT_URL_ANNUAL = 'https://a11ylens.lemonsqueezy.com/buy/annual';
+// Lemon Squeezy checkout URL
+const CHECKOUT_URL = 'https://a11ylens.lemonsqueezy.com/checkout/';
 
 export function SettingsPanel({
 	licenseKey,
@@ -160,32 +159,20 @@ export function SettingsPanel({
 				<div class="mt-6 border-t border-border pt-4">
 					<h3 class="text-sm font-medium text-text">Upgrade to Pro</h3>
 					<p class="mt-1 text-xs text-text-tertiary">
-						Unlimited scans and exports
+						Unlimited scans and exports — from $12/month
 					</p>
 
-					<div class="mt-3 grid grid-cols-2 gap-2">
-						<a
-							href={CHECKOUT_URL_MONTHLY}
-							target="_blank"
-							rel="noopener noreferrer"
-							class="flex flex-col items-center rounded-lg border border-border bg-surface p-3 text-center transition-colors hover:border-primary-500 hover:bg-surface-sunken"
-						>
-							<span class="text-lg font-semibold text-text">$12</span>
-							<span class="text-xs text-text-secondary">per month</span>
-						</a>
-						<a
-							href={CHECKOUT_URL_ANNUAL}
-							target="_blank"
-							rel="noopener noreferrer"
-							class="flex flex-col items-center rounded-lg border border-primary-500 bg-primary-500/5 p-3 text-center transition-colors hover:bg-primary-500/10"
-						>
-							<span class="text-lg font-semibold text-text">$99</span>
-							<span class="text-xs text-text-secondary">per year</span>
-							<span class="mt-1 rounded bg-primary-500/20 px-1.5 py-0.5 text-[10px] font-medium text-primary-700">
-								Save $45
-							</span>
-						</a>
-					</div>
+					<a
+						href={CHECKOUT_URL}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-700"
+					>
+						<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+							<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd" />
+						</svg>
+						Get Pro License
+					</a>
 					<p class="mt-2 text-center text-[10px] text-text-tertiary">
 						License key sent via email after purchase
 					</p>

@@ -269,6 +269,7 @@
 			grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
 			gap: 1.5rem;
 			max-width: 900px;
+			margin: 0 auto;
 		}
 
 		.pricing-card {
@@ -350,6 +351,15 @@
 			text-align: center;
 			color: var(--text-tertiary);
 			font-size: 0.875rem;
+		}
+
+		kbd {
+			background: var(--surface-sunken);
+			border: 1px solid var(--border);
+			border-radius: 4px;
+			padding: 0.125rem 0.375rem;
+			font-family: inherit;
+			font-size: 0.875em;
 		}
 
 		@media (max-width: 768px) {
@@ -454,7 +464,7 @@
 						<li>Priority support</li>
 						<li>Use on 3 devices</li>
 					</ul>
-					<a href="https://a11ylens.lemonsqueezy.com/buy/annual" class="btn btn-primary pricing-btn">Get Pro Annual</a>
+					<a href="https://a11ylens.lemonsqueezy.com/checkout/" class="btn btn-primary pricing-btn">Get Pro Annual</a>
 				</div>
 				<div class="pricing-card">
 					<h3>Pro Monthly</h3>
@@ -466,7 +476,7 @@
 						<li>Priority support</li>
 						<li>Use on 3 devices</li>
 					</ul>
-					<a href="https://a11ylens.lemonsqueezy.com/buy/monthly" class="btn btn-secondary pricing-btn">Get Pro Monthly</a>
+					<a href="https://a11ylens.lemonsqueezy.com/checkout/" class="btn btn-secondary pricing-btn">Get Pro Monthly</a>
 				</div>
 			</div>
 			<p class="pricing-note" style="text-align: center; margin-top: 1.5rem;">License key delivered via email • Cancel anytime</p>
@@ -502,6 +512,28 @@
 	</div>
 
 	<div class="container">
+		<section class="faq" id="getting-started">
+			<div class="section-title">Getting Started</div>
+			<div class="faq-grid">
+				<div class="faq-item">
+					<h3>Step 1: Install the extension</h3>
+					<p>Install from the <a href="https://chromewebstore.google.com/detail/a11y-lens/aoenhagnfeldnkmemefecjhfoplihgpe">Chrome Web Store</a> or <a href="https://microsoftedge.microsoft.com/addons/detail/a11y-lens/kkmcpgbikdjagjdemebnhgojkfmgnclp">Edge Add-ons</a>. The A11y Lens icon will appear in your browser toolbar.</p>
+				</div>
+				<div class="faq-item">
+					<h3>Step 2: Run your first scan</h3>
+					<p>Navigate to any web page, then click the A11y Lens icon or press <kbd>Alt+Shift+A</kbd> to open the Side Panel. Click "Scan Page" to analyze the page for accessibility issues.</p>
+				</div>
+				<div class="faq-item">
+					<h3>Step 3: Activate Pro (optional)</h3>
+					<p>After purchasing Pro, you'll receive a license key via email. Open A11y Lens, go to Settings, and paste your license key to unlock unlimited scans and PDF/HTML exports.</p>
+				</div>
+				<div class="faq-item">
+					<h3>Step 4: Export reports</h3>
+					<p>With Pro activated, click "Export" after any scan to generate a professional HTML or PDF report. Share these reports with your team, clients, or stakeholders.</p>
+				</div>
+			</div>
+		</section>
+
 		<section class="faq">
 			<div class="section-title">Frequently Asked Questions</div>
 			<div class="faq-grid">
