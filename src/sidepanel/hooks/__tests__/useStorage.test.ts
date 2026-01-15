@@ -2,6 +2,24 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/preact';
 import { useStorage } from '../useStorage';
 
+// Mock the license service
+vi.mock('@/lib/licenseService', () => ({
+	activateLicense: vi.fn().mockResolvedValue({
+		valid: true,
+		instanceId: 'test-instance-123',
+		status: 'active',
+		activationLimit: 3,
+		activationUsage: 1,
+	}),
+	validateLicense: vi.fn().mockResolvedValue({
+		valid: true,
+		status: 'active',
+		activationLimit: 3,
+		activationUsage: 1,
+	}),
+	deactivateLicense: vi.fn().mockResolvedValue(true),
+}));
+
 describe('useStorage', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -413,25 +431,26 @@ describe('useStorage', () => {
 	});
 
 	describe('setLicenseKey', () => {
-		it('should update license key in storage and state', async () => {
+		it('should activate new key via API and update state', async () => {
 			const { result } = renderHook(() => useStorage());
 
 			await waitFor(() => {
 				expect(result.current.isLoading).toBe(false);
 			});
 
-			await result.current.setLicenseKey('NEW-KEY');
+			// Use a UUID format key to trigger API activation
+			const apiResult = await result.current.setLicenseKey('80e15db5-c796-436b-850c-8f9c98a48abe');
+
+			expect(apiResult.success).toBe(true);
 
 			await waitFor(() => {
-				expect(result.current.licenseKey).toBe('NEW-KEY');
-			});
-
-			expect(chrome.storage.local.set).toHaveBeenCalledWith({
-				licenseKey: 'NEW-KEY',
+				expect(result.current.licenseKey).toBe('80e15db5-c796-436b-850c-8f9c98a48abe');
+				expect(result.current.instanceId).toBe('test-instance-123');
+				expect(result.current.isPro).toBe(true);
 			});
 		});
 
-		it('should update isPro when valid key is set', async () => {
+		it('should update isPro when valid legacy key is set', async () => {
 			const { result } = renderHook(() => useStorage());
 
 			await waitFor(() => {
@@ -447,7 +466,20 @@ describe('useStorage', () => {
 			});
 		});
 
-		it('should handle empty string', async () => {
+		it('should return error for empty string', async () => {
+			const { result } = renderHook(() => useStorage());
+
+			await waitFor(() => {
+				expect(result.current.isLoading).toBe(false);
+			});
+
+			const apiResult = await result.current.setLicenseKey('');
+
+			expect(apiResult.success).toBe(false);
+			expect(apiResult.error).toBe('License key is required');
+		});
+
+		it('should use removeLicenseKey to clear license', async () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
 				licenseKey: '2Y5A-0L7B-2L9C-7A5D',
@@ -459,7 +491,7 @@ describe('useStorage', () => {
 				expect(result.current.isPro).toBe(true);
 			});
 
-			await result.current.setLicenseKey('');
+			await result.current.removeLicenseKey();
 
 			await waitFor(() => {
 				expect(result.current.licenseKey).toBe('');
@@ -467,26 +499,18 @@ describe('useStorage', () => {
 			});
 		});
 
-		it('should handle storage errors gracefully', async () => {
-			const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
+		it('should return error for invalid legacy key', async () => {
 			const { result } = renderHook(() => useStorage());
 
 			await waitFor(() => {
 				expect(result.current.isLoading).toBe(false);
 			});
 
-			// Set up the mock to reject AFTER hook initialization
-			vi.mocked(chrome.storage.local.set).mockRejectedValueOnce(new Error('Storage error'));
+			// Invalid legacy key format
+			const apiResult = await result.current.setLicenseKey('XXXX-XXXX-XXXX-XXXX');
 
-			await result.current.setLicenseKey('TEST-KEY');
-
-			expect(consoleErrorSpy).toHaveBeenCalledWith(
-				'[A11y Lens] Failed to save license key:',
-				expect.any(Error)
-			);
-
-			consoleErrorSpy.mockRestore();
+			expect(apiResult.success).toBe(false);
+			expect(apiResult.error).toBe('Invalid license key');
 		});
 	});
 

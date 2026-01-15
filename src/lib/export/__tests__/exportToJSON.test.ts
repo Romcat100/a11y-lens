@@ -47,7 +47,7 @@ describe('exportToJSON', () => {
 			pageTitle: 'Test Page',
 			scannedUrl: 'https://example.com',
 			wcagLevel: 'WCAG 2.1 AA',
-			extensionVersion: '0.1.0',
+			extensionVersion: '0.2.0',
 			axeCoreVersion: '4.11.0',
 		});
 	});

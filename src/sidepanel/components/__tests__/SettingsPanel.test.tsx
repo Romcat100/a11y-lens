@@ -2,16 +2,17 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@/test/utils/testUtils';
 import userEvent from '@testing-library/user-event';
 import { SettingsPanel } from '../SettingsPanel';
-import * as licenseValidator from '@/lib/licenseValidator';
-
-vi.mock('@/lib/licenseValidator');
 
 describe('SettingsPanel', () => {
 	const defaultProps = {
 		licenseKey: '',
-		onLicenseKeyChange: vi.fn(),
+		onLicenseKeyChange: vi.fn().mockResolvedValue({ success: true }),
+		onLicenseKeyRemove: vi.fn().mockResolvedValue(undefined),
 		onClose: vi.fn(),
 		isPro: false,
+		isValidating: false,
+		activationLimit: 0,
+		activationUsage: 0,
 	};
 
 	it('should render settings title', () => {
@@ -38,7 +39,7 @@ describe('SettingsPanel', () => {
 		render(<SettingsPanel {...defaultProps} />);
 
 		const input = screen.getByLabelText('License Key');
-		expect(input).toHaveAttribute('placeholder', 'XXXX-XXXX-XXXX-XXXX');
+		expect(input).toHaveAttribute('placeholder', 'Enter license key');
 	});
 
 	it('should render save button', () => {
@@ -74,12 +75,12 @@ describe('SettingsPanel', () => {
 	});
 
 	it('should clear error when typing in input', async () => {
-		vi.mocked(licenseValidator.validateLicenseKey).mockReturnValue({
-			valid: false,
+		const handleLicenseKeyChange = vi.fn().mockResolvedValue({
+			success: false,
 			error: 'Invalid license key',
 		});
 
-		render(<SettingsPanel {...defaultProps} />);
+		render(<SettingsPanel {...defaultProps} onLicenseKeyChange={handleLicenseKeyChange} />);
 
 		const input = screen.getByLabelText('License Key');
 
@@ -87,7 +88,9 @@ describe('SettingsPanel', () => {
 		await userEvent.type(input, 'INVALID');
 		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-		expect(screen.getByText('Invalid license key')).toBeInTheDocument();
+		await waitFor(() => {
+			expect(screen.getByText('Invalid license key')).toBeInTheDocument();
+		});
 
 		// Type in input should clear error
 		await userEvent.type(input, 'X');
@@ -95,26 +98,21 @@ describe('SettingsPanel', () => {
 		expect(screen.queryByText('Invalid license key')).not.toBeInTheDocument();
 	});
 
-	it('should call validateLicenseKey when save is clicked with non-empty input', async () => {
-		const validateSpy = vi
-			.mocked(licenseValidator.validateLicenseKey)
-			.mockReturnValue({ valid: true });
+	it('should call onLicenseKeyChange when save is clicked with non-empty input', async () => {
+		const handleLicenseKeyChange = vi.fn().mockResolvedValue({ success: true });
 
-		render(<SettingsPanel {...defaultProps} />);
+		render(<SettingsPanel {...defaultProps} onLicenseKeyChange={handleLicenseKeyChange} />);
 
 		const input = screen.getByLabelText('License Key');
 		await userEvent.type(input, 'VALID-KEY-1234-5678');
 		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-		expect(validateSpy).toHaveBeenCalledWith('VALID-KEY-1234-5678');
+		expect(handleLicenseKeyChange).toHaveBeenCalledWith('VALID-KEY-1234-5678');
 	});
 
-	it('should save valid license key in uppercase and close', async () => {
-		const handleLicenseKeyChange = vi.fn();
+	it('should save valid license key and close', async () => {
+		const handleLicenseKeyChange = vi.fn().mockResolvedValue({ success: true });
 		const handleClose = vi.fn();
-		vi.mocked(licenseValidator.validateLicenseKey).mockReturnValue({
-			valid: true,
-		});
 
 		render(
 			<SettingsPanel
@@ -129,59 +127,50 @@ describe('SettingsPanel', () => {
 		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
 		await waitFor(() => {
-			expect(handleLicenseKeyChange).toHaveBeenCalledWith('VALID-KEY-1234-5678');
+			expect(handleLicenseKeyChange).toHaveBeenCalledWith('valid-key-1234-5678');
 			expect(handleClose).toHaveBeenCalledTimes(1);
 		});
 	});
 
 	it('should show error message for invalid license key', async () => {
-		vi.mocked(licenseValidator.validateLicenseKey).mockReturnValue({
-			valid: false,
+		const handleLicenseKeyChange = vi.fn().mockResolvedValue({
+			success: false,
 			error: 'License key is expired',
 		});
 
-		render(<SettingsPanel {...defaultProps} />);
+		render(<SettingsPanel {...defaultProps} onLicenseKeyChange={handleLicenseKeyChange} />);
 
 		const input = screen.getByLabelText('License Key');
 		await userEvent.type(input, 'INVALID-KEY');
 		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-		expect(screen.getByText('License key is expired')).toBeInTheDocument();
+		await waitFor(() => {
+			expect(screen.getByText('License key is expired')).toBeInTheDocument();
+		});
 	});
 
-	it('should show default error message if validateLicenseKey returns no error message', async () => {
-		vi.mocked(licenseValidator.validateLicenseKey).mockReturnValue({
-			valid: false,
+	it('should show default error message if onLicenseKeyChange returns no error message', async () => {
+		const handleLicenseKeyChange = vi.fn().mockResolvedValue({
+			success: false,
 		});
 
-		render(<SettingsPanel {...defaultProps} />);
+		render(<SettingsPanel {...defaultProps} onLicenseKeyChange={handleLicenseKeyChange} />);
 
 		const input = screen.getByLabelText('License Key');
 		await userEvent.type(input, 'INVALID-KEY');
 		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-		expect(screen.getByText('Invalid license key')).toBeInTheDocument();
+		await waitFor(() => {
+			expect(screen.getByText('Invalid license key')).toBeInTheDocument();
+		});
 	});
 
 	it('should not close when save fails validation', async () => {
 		const handleClose = vi.fn();
-		vi.mocked(licenseValidator.validateLicenseKey).mockReturnValue({
-			valid: false,
+		const handleLicenseKeyChange = vi.fn().mockResolvedValue({
+			success: false,
 			error: 'Invalid',
 		});
-
-		render(<SettingsPanel {...defaultProps} onClose={handleClose} />);
-
-		const input = screen.getByLabelText('License Key');
-		await userEvent.type(input, 'INVALID-KEY');
-		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-		expect(handleClose).not.toHaveBeenCalled();
-	});
-
-	it('should clear license key when save is clicked with empty input', async () => {
-		const handleLicenseKeyChange = vi.fn();
-		const handleClose = vi.fn();
 
 		render(
 			<SettingsPanel
@@ -191,39 +180,73 @@ describe('SettingsPanel', () => {
 			/>
 		);
 
+		const input = screen.getByLabelText('License Key');
+		await userEvent.type(input, 'INVALID-KEY');
 		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
 		await waitFor(() => {
-			expect(handleLicenseKeyChange).toHaveBeenCalledWith('');
+			expect(screen.getByText('Invalid')).toBeInTheDocument();
+		});
+
+		expect(handleClose).not.toHaveBeenCalled();
+	});
+
+	it('should call onLicenseKeyRemove and close when save is clicked with empty input', async () => {
+		const handleLicenseKeyRemove = vi.fn().mockResolvedValue(undefined);
+		const handleClose = vi.fn();
+
+		render(
+			<SettingsPanel
+				{...defaultProps}
+				onLicenseKeyRemove={handleLicenseKeyRemove}
+				onClose={handleClose}
+			/>
+		);
+
+		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+		await waitFor(() => {
+			expect(handleLicenseKeyRemove).toHaveBeenCalled();
 			expect(handleClose).toHaveBeenCalledTimes(1);
 		});
 	});
 
 	it('should show "Pro license activated" message when isPro is true', () => {
-		render(<SettingsPanel {...defaultProps} isPro={true} />);
+		render(<SettingsPanel {...defaultProps} isPro={true} licenseKey="SOME-KEY" />);
 
-		expect(screen.getByText('Pro license activated')).toBeInTheDocument();
+		expect(screen.getByText(/Pro license activated/)).toBeInTheDocument();
 	});
 
 	it('should not show "Pro license activated" when isPro is false', () => {
 		render(<SettingsPanel {...defaultProps} isPro={false} />);
 
-		expect(screen.queryByText('Pro license activated')).not.toBeInTheDocument();
+		expect(screen.queryByText(/Pro license activated/)).not.toBeInTheDocument();
 	});
 
 	it('should not show "Pro license activated" when there is an error', async () => {
-		vi.mocked(licenseValidator.validateLicenseKey).mockReturnValue({
-			valid: false,
+		const handleLicenseKeyChange = vi.fn().mockResolvedValue({
+			success: false,
 			error: 'Invalid',
 		});
 
-		render(<SettingsPanel {...defaultProps} isPro={true} />);
+		render(
+			<SettingsPanel
+				{...defaultProps}
+				isPro={true}
+				licenseKey="SOME-KEY"
+				onLicenseKeyChange={handleLicenseKeyChange}
+			/>
+		);
 
 		const input = screen.getByLabelText('License Key');
 		await userEvent.type(input, 'INVALID');
 		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-		expect(screen.queryByText('Pro license activated')).not.toBeInTheDocument();
+		await waitFor(() => {
+			expect(screen.getByText('Invalid')).toBeInTheDocument();
+		});
+
+		expect(screen.queryByText(/Pro license activated/)).not.toBeInTheDocument();
 	});
 
 	it('should render "Remove license key" button when licenseKey exists', () => {
@@ -242,13 +265,13 @@ describe('SettingsPanel', () => {
 		).not.toBeInTheDocument();
 	});
 
-	it('should clear license key when "Remove license key" is clicked', async () => {
-		const handleLicenseKeyChange = vi.fn();
+	it('should call onLicenseKeyRemove when "Remove license key" is clicked', async () => {
+		const handleLicenseKeyRemove = vi.fn().mockResolvedValue(undefined);
 		render(
 			<SettingsPanel
 				{...defaultProps}
 				licenseKey="SOME-KEY"
-				onLicenseKeyChange={handleLicenseKeyChange}
+				onLicenseKeyRemove={handleLicenseKeyRemove}
 			/>
 		);
 
@@ -256,23 +279,34 @@ describe('SettingsPanel', () => {
 			screen.getByRole('button', { name: 'Remove license key' })
 		);
 
-		expect(handleLicenseKeyChange).toHaveBeenCalledWith('');
+		expect(handleLicenseKeyRemove).toHaveBeenCalled();
 	});
 
 	it('should clear input value and error when "Remove license key" is clicked', async () => {
-		vi.mocked(licenseValidator.validateLicenseKey).mockReturnValue({
-			valid: false,
+		const handleLicenseKeyChange = vi.fn().mockResolvedValue({
+			success: false,
 			error: 'Invalid',
 		});
+		const handleLicenseKeyRemove = vi.fn().mockResolvedValue(undefined);
 
-		render(<SettingsPanel {...defaultProps} licenseKey="SOME-KEY" />);
+		render(
+			<SettingsPanel
+				{...defaultProps}
+				licenseKey="SOME-KEY"
+				onLicenseKeyChange={handleLicenseKeyChange}
+				onLicenseKeyRemove={handleLicenseKeyRemove}
+			/>
+		);
 
 		const input = screen.getByLabelText('License Key');
 
 		// Create an error first
 		await userEvent.type(input, 'INVALID');
 		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-		expect(screen.getByText('Invalid')).toBeInTheDocument();
+
+		await waitFor(() => {
+			expect(screen.getByText('Invalid')).toBeInTheDocument();
+		});
 
 		// Clear should remove error and clear input
 		await userEvent.click(
@@ -288,5 +322,46 @@ describe('SettingsPanel', () => {
 
 		const input = screen.getByLabelText('License Key');
 		expect(input).toHaveValue('EXISTING-KEY');
+	});
+
+	it('should show activation count when isPro and has activation info', () => {
+		render(
+			<SettingsPanel
+				{...defaultProps}
+				isPro={true}
+				licenseKey="SOME-UUID-KEY"
+				activationLimit={3}
+				activationUsage={2}
+			/>
+		);
+
+		expect(screen.getByText(/2\/3 devices/)).toBeInTheDocument();
+	});
+
+	it('should show validating state when isValidating is true', () => {
+		render(<SettingsPanel {...defaultProps} isValidating={true} />);
+
+		expect(screen.getByRole('button', { name: 'Validating...' })).toBeInTheDocument();
+	});
+
+	it('should disable input and button when isValidating is true', () => {
+		render(<SettingsPanel {...defaultProps} isValidating={true} />);
+
+		const input = screen.getByLabelText('License Key');
+		expect(input).toBeDisabled();
+		expect(screen.getByRole('button', { name: 'Validating...' })).toBeDisabled();
+	});
+
+	it('should render upgrade section when not Pro', () => {
+		render(<SettingsPanel {...defaultProps} isPro={false} />);
+
+		expect(screen.getByText('Upgrade to Pro')).toBeInTheDocument();
+		expect(screen.getByText('Get Pro License')).toBeInTheDocument();
+	});
+
+	it('should not render upgrade section when Pro', () => {
+		render(<SettingsPanel {...defaultProps} isPro={true} licenseKey="KEY" />);
+
+		expect(screen.queryByText('Upgrade to Pro')).not.toBeInTheDocument();
 	});
 });

@@ -71,7 +71,7 @@ const chromeMock = {
 			hasListener: vi.fn(),
 		},
 		getManifest: vi.fn(() => ({
-			version: '0.1.0',
+			version: '0.2.0',
 			name: 'A11y Lens',
 			manifest_version: 3,
 		})),
