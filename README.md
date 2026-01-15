@@ -6,7 +6,7 @@ Built with [axe-core](https://github.com/dequelabs/axe-core), the industry-stand
 
 ## Features
 
-- **Export to HTML & PDF**: Generate shareable reports with one click. Includes all violation details, WCAG references, severity classifications, and remediation guidance.
+- **Export to HTML, PDF & JSON**: Generate shareable reports with one click. Includes all violation details, WCAG references, severity classifications, and remediation guidance.
 - **Comprehensive WCAG Scanning**: Powered by axe-core, test against WCAG 2.1 AA and WCAG 2.2 AA standards
 - **Detailed Violation Reports**: See exactly what's wrong, where it's located, affected code snippets, and step-by-step fix instructions
 - **Visual Highlighting**: Click on any violation to highlight the affected element on the page with severity-coded outlines
@@ -14,8 +14,8 @@ Built with [axe-core](https://github.com/dequelabs/axe-core), the industry-stand
 - **Side Panel Interface**: Non-intrusive scanning experience using Chrome's side panel API
 - **Keyboard Shortcut**: Quick access with `Alt+Shift+A` (customizable)
 - **Iframe Support**: Scans accessibility issues within iframes
-- **Free Tier**: 10 free scans per 30-day period for evaluation
-- **Pro Version**: Unlimited scans and exports ($12/month)
+- **Free Tier**: 10 free scans per month for evaluation
+- **Pro Version**: Unlimited scans and exports ($12/month or $99/year)
 
 ## Installation
 
@@ -31,7 +31,7 @@ Built with [axe-core](https://github.com/dequelabs/axe-core), the industry-stand
 
 1. Clone this repository:
    ```bash
-   git clone https://github.com/yourusername/a11y-lens.git
+   git clone https://github.com/Romcat100/a11y-lens.git
    cd a11y-lens
    ```
 
@@ -105,26 +105,34 @@ A11y Lens is built as a Chrome Manifest V3 extension with the following structur
 - `src/sidepanel/App.tsx` - Main application component
 - `src/content/content-script.ts` - Page scanning and highlighting logic
 - `src/background/service-worker.ts` - Extension background process
-- `src/lib/licenseValidator.ts` - License key validation
+- `src/lib/licenseService.ts` - License API client (Lemon Squeezy)
+- `src/lib/licenseValidator.ts` - Legacy license key validation
 - `vite.config.ts` - Build configuration
+- `api/` - Cloudflare Workers backend for license validation
 
 ## License Key System
 
-A11y Lens uses a client-side license key system for the Pro version:
+A11y Lens uses [Lemon Squeezy](https://www.lemonsqueezy.com/) for payment processing and license management:
 
-- Free users get 10 scans per 30-day period
-- Pro license keys unlock unlimited scans and exports ($12/month)
-- License keys include an expiration date
-- Validation happens entirely in the extension (no server required)
+- Free users get 10 scans per month
+- Pro license keys unlock unlimited scans and exports ($12/month or $99/year)
+- License keys are validated via server-side API (Cloudflare Workers)
+- Each license supports up to 3 device activations
+- 24-hour validation cache with 7-day offline grace period
 
-**Note**: The current implementation is designed for testing and development. For production use, server-side validation with key revocation should be implemented.
+### Backend API
+
+The `api/` folder contains a Cloudflare Workers backend that proxies license operations to Lemon Squeezy:
+
+- `POST /api/license/activate` - Activate a license on a new device
+- `POST /api/license/validate` - Validate an existing activation
+- `POST /api/license/deactivate` - Release a device activation
 
 ## Limitations
 
 - **Chrome Only**: Currently only works in Chrome (Chromium-based browsers may work but are untested)
 - **Side Panel API Required**: Requires Chrome 114+ for side panel support
-- **Client-Side Validation**: License keys are validated client-side only
-- **No Offline Updates**: Extension updates require Chrome Web Store or manual reinstallation
+- **Internet Required for Pro**: License validation requires internet connectivity (7-day grace period for offline use)
 
 ## Code Style
 
@@ -165,6 +173,7 @@ A11y Lens:
 - All reports are generated locally on your machine
 - Stores only scan count and license key locally
 - Does not track browsing history
+- Pro license validation communicates only with our API (no page data sent)
 
 ## Credits
 

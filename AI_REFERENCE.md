@@ -30,7 +30,7 @@
 **A11y Lens** (pronounced "Ally Lens") is a Chrome extension that scans web pages for accessibility violations using axe-core and generates exportable reports.
 
 ### Business Model
-- **Free tier**: 10 scans per 30-day period (rolling window)
+- **Free tier**: 10 scans per month (30-day rolling window)
 - **Pro tier**: $12/month or $99/year for unlimited scans and exports
 - Payment processing via Lemon Squeezy
 - License keys validated via server-side API (Cloudflare Workers)
