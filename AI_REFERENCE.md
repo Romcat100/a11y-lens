@@ -31,9 +31,10 @@
 
 ### Business Model
 - **Free tier**: 10 scans per 30-day period (rolling window)
-- **Pro tier**: $12/month for unlimited scans and exports
-- License keys validated client-side (production should use server-side)
-- Manual payment processing via email (hello@a11ylens.com)
+- **Pro tier**: $12/month or $99/year for unlimited scans and exports
+- Payment processing via Lemon Squeezy
+- License keys validated via server-side API (Cloudflare Workers)
+- 3 device activations per license
 
 ### Core Features
 - WCAG 2.1 AA and WCAG 2.2 AA scanning
@@ -113,6 +114,20 @@ A11y Lens follows Chrome Manifest V3 architecture with three isolated components
 
 ```
 a11y-lens/
+├── api/                       # Cloudflare Workers backend for license validation
+│   ├── src/
+│   │   ├── index.ts           # Main worker entry with CORS and routing
+│   │   ├── types.ts           # TypeScript types
+│   │   ├── lib/
+│   │   │   ├── lemonsqueezy.ts    # Lemon Squeezy API client
+│   │   │   └── signature.ts       # Webhook signature verification
+│   │   └── routes/
+│   │       ├── activate.ts    # POST /api/license/activate
+│   │       ├── validate.ts    # POST /api/license/validate
+│   │       ├── deactivate.ts  # POST /api/license/deactivate
+│   │       └── webhook.ts     # POST /webhooks/lemonsqueezy
+│   ├── wrangler.toml          # Cloudflare Workers config
+│   └── package.json
 ├── dist/                      # Built extension (load this in Chrome)
 ├── node_modules/
 ├── public/
@@ -138,7 +153,8 @@ a11y-lens/
 │   │   │   ├── exportToJSON.ts
 │   │   │   ├── exportToPDF.ts
 │   │   │   └── exportUtils.ts
-│   │   ├── licenseValidator.ts
+│   │   ├── licenseService.ts  # API client for Lemon Squeezy license operations
+│   │   ├── licenseValidator.ts # Legacy license validation (client-side)
 │   │   └── messages.ts        # Type-safe message definitions
 │   ├── sidepanel/
 │   │   ├── components/
@@ -213,7 +229,7 @@ a11y-lens/
 | Change highlight appearance | `src/content/content-script.ts` (createHighlightOverlay) |
 | Add export format | `src/lib/export/`, `src/sidepanel/components/ExportButton.tsx` |
 | Modify storage | `src/sidepanel/hooks/useStorage.ts` |
-| Change license validation | `src/lib/licenseValidator.ts` |
+| Change license validation | `src/lib/licenseService.ts` (API), `api/src/` (backend) |
 | Change keyboard shortcut | `public/manifest.json` (commands section) |
 
 ---
@@ -392,18 +408,32 @@ Manages Chrome storage for persistence and license validation.
 
 ```typescript
 // Chrome storage keys (obfuscated)
-const SCAN_COUNT_KEY = '_meta_c';    // Scan count for current period
-const SCAN_DATE_KEY = '_meta_d';     // Period start date (YYYY-MM-DD)
-const LICENSE_KEY = 'license_key';   // User's license key
+const SCAN_COUNT_KEY = '_meta_c';       // Scan count for current period
+const SCAN_DATE_KEY = '_meta_d';        // Period start date (YYYY-MM-DD)
+const LICENSE_KEY = 'license_key';      // User's license key
+const INSTANCE_ID_KEY = 'instance_id';  // Lemon Squeezy activation instance
+const VALIDATED_AT_KEY = 'validated_at'; // Last validation timestamp
+const VALIDATION_STATUS_KEY = 'validation_status'; // 'active' | 'expired' | 'cancelled'
+const ACTIVATION_LIMIT_KEY = 'activation_limit';   // Max activations allowed
+const ACTIVATION_USAGE_KEY = 'activation_usage';   // Current activation count
+
+// Validation constants
+const VALIDATION_TTL_MS = 24 * 60 * 60 * 1000;     // 24 hours
+const OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;  // 7 days
 
 // Returns
 {
   scansRemaining: number;    // 10 - count (or Infinity if Pro)
   licenseKey: string;
-  isPro: boolean;            // Valid license with future expiration
+  instanceId: string;        // Lemon Squeezy instance ID
+  isPro: boolean;            // Valid license with active status
   canScan: boolean;          // isPro || scansRemaining > 0
+  isValidating: boolean;     // Async validation in progress
+  activationLimit: number;   // Max devices allowed
+  activationUsage: number;   // Current device count
   incrementScanCount: () => Promise<void>;
-  setLicenseKey: (key: string) => Promise<void>;
+  setLicenseKey: (key: string) => Promise<{ success: boolean; error?: string }>;
+  removeLicenseKey: () => Promise<void>;
   isLoading: boolean;
 }
 ```
@@ -415,55 +445,185 @@ const LICENSE_KEY = 'license_key';   // User's license key
 - New period starts from current date when reset occurs
 - Pro users bypass count entirely
 
+### License Validation Flow
+
+```
+Extension starts
+    │
+    ├─► No license key → Free tier
+    │
+    ├─► Legacy key (XXXX-XXXX-XXXX-XXXX format)
+    │       └─► Local validation via licenseValidator.ts
+    │
+    └─► New key (UUID format from Lemon Squeezy)
+            │
+            ├─► < 24 hours since validation → Use cached status
+            │
+            ├─► >= 24 hours → Revalidate via API
+            │       ├─► Success → Update cache, Pro access
+            │       └─► Failure → Check grace period
+            │               ├─► < 7 days → Grace period (Pro access)
+            │               └─► >= 7 days → Fall back to free tier
+            │
+            └─► No prior validation → Activate via API
+```
+
 ---
 
 ## License System
 
-### Key Format
+A11y Lens uses Lemon Squeezy for payment processing and license key management.
+
+### Architecture
 
 ```
-XXXX-XXXX-XXXX-XXXX
+┌──────────────────┐      ┌────────────────────────────┐      ┌───────────────────┐
+│  Chrome          │      │  Cloudflare Workers        │      │  Lemon Squeezy    │
+│  Extension       │ ───► │  (api.a11ylens.com)        │ ───► │  License API      │
+│                  │      │                            │      │                   │
+│  licenseService  │      │  /api/license/activate     │      │  /v1/licenses/    │
+│                  │      │  /api/license/validate     │      │  activate         │
+│                  │      │  /api/license/deactivate   │      │  validate         │
+└──────────────────┘      └────────────────────────────┘      └───────────────────┘
 ```
 
-### Encoding Scheme (Client-Side Only)
+### Key Formats
 
-Each section encodes parts of the expiration date plus validation tokens:
+Two formats are supported for backwards compatibility:
 
-| Section | Encodes | Required Characters |
-|---------|---------|---------------------|
-| 1 | Day tens digit (0-3) at position 0 | Contains '2' and 'Y' |
-| 2 | Day ones digit (0-9) at position 0 | Contains '0' and 'L' |
-| 3 | Year offset from 2025 (0-9, A-Z) at position 0 | Contains '2' and 'L' |
-| 4 | Month (1-9, A=10, B=11, C=12) at position 0 | Contains '5' and 'A' |
+| Format | Pattern | Source |
+|--------|---------|--------|
+| Legacy | `XXXX-XXXX-XXXX-XXXX` | Client-side validation |
+| Lemon Squeezy | `XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX` (UUID) | Server-side validation |
 
-This encodes "2025" and "YLLA" across all sections for validation.
+### API Endpoints (Cloudflare Workers)
 
-### Validation Logic
+**Base URL**: `https://a11y-lens-api.romneyben.workers.dev`
+
+#### `POST /api/license/activate`
+
+Activates a license key on a new device.
 
 ```typescript
-// From src/lib/licenseValidator.ts
-export function validateLicenseKey(key: string): LicenseValidationResult {
-  // 1. Check format: XXXX-XXXX-XXXX-XXXX
-  // 2. Check each section for required characters
-  // 3. Extract expiration date from encoded positions
-  // 4. Compare against current date
-  // Returns { isValid, expirationDate?, error? }
+// Request
+{ license_key: string; instance_name: string }
+
+// Response
+{
+  valid: boolean;
+  instance_id?: string;      // Store this for deactivation
+  status?: 'active' | 'expired' | 'cancelled';
+  expires_at?: string | null;
+  activation_limit?: number;
+  activation_usage?: number;
+  error?: string;
 }
 ```
 
-### Generating Test Keys
+#### `POST /api/license/validate`
+
+Validates an existing license activation.
+
+```typescript
+// Request
+{ license_key: string; instance_id?: string }
+
+// Response
+{
+  valid: boolean;
+  status?: 'active' | 'expired' | 'cancelled';
+  expires_at?: string | null;
+  activation_limit?: number;
+  activation_usage?: number;
+  error?: string;
+}
+```
+
+#### `POST /api/license/deactivate`
+
+Releases a license activation (frees up a device slot).
+
+```typescript
+// Request
+{ license_key: string; instance_id: string }
+
+// Response
+{ valid: boolean }
+```
+
+### Client-Side Service (`src/lib/licenseService.ts`)
+
+```typescript
+import { activateLicense, validateLicense, deactivateLicense } from '@/lib/licenseService';
+
+// Activate new license
+const result = await activateLicense('80e15db5-c796-436b-850c-8f9c98a48abe');
+if (result.valid) {
+  // Store result.instanceId for future validation/deactivation
+}
+
+// Validate existing license
+const validation = await validateLicense(licenseKey, instanceId);
+
+// Deactivate (when user removes license)
+await deactivateLicense(licenseKey, instanceId);
+```
+
+### Legacy Key Detection
+
+```typescript
+// From src/lib/licenseValidator.ts
+export function isLegacyKey(key: string): boolean {
+  const legacyPattern = /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/i;
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (uuidPattern.test(key)) return false;
+  return legacyPattern.test(key);
+}
+```
+
+### Activation Limits
+
+- **Limit**: 3 devices per license
+- **Displayed in UI**: "2/3 devices" when activated
+- **Deactivation**: When user removes license key, device slot is freed
+
+### Offline Grace Period
+
+- **TTL**: 24 hours between validations
+- **Grace period**: 7 days after failed validation
+- **Behavior**: If API unreachable for >7 days, falls back to free tier
+
+### Backend Environment Variables
+
+The Cloudflare Worker requires these secrets:
+
+```
+LEMONSQUEEZY_API_KEY      # Lemon Squeezy API key
+LEMONSQUEEZY_STORE_ID     # Store ID (264317)
+LEMONSQUEEZY_PRODUCT_ID   # Product ID (773918)
+LEMONSQUEEZY_WEBHOOK_SECRET # Webhook signing secret
+```
+
+### Generating Legacy Test Keys
+
+Legacy keys (for backwards compatibility testing):
 
 ```bash
 node generate-license-key.js 2025 12 31      # Single key
 node generate-license-key.js 2025 12 31 5    # 5 keys
 ```
 
-### Production Warning
+### Webhooks
 
-The current system is client-side only. For production:
-- Implement server-side validation
-- Add key revocation capability
-- Add payment integration
+The backend listens for Lemon Squeezy webhooks at `/webhooks/lemonsqueezy`:
+
+- `order_created` - New purchase
+- `subscription_updated` - Status change
+- `subscription_cancelled` - Cancellation
+- `subscription_expired` - Expiration
+- `license_key_created` - New key issued
+
+Webhook signature verified using HMAC-SHA256.
 
 ---
 
@@ -976,14 +1136,16 @@ The `public/` directory contains static HTML pages for the marketing website (ho
 - Last updated: December 27, 2025
 - Key points: No data collection, local-only operation
 - Email collection for licensing only
-- Payment via third-party (PayPal/Venmo)
+- Payment processing via Lemon Squeezy (third-party)
+- License validation via Cloudflare Workers API
 - Contact: hello@a11ylens.com
 
 ### Terms and Conditions (`public/terms-and-conditions.html`)
 
 - Last updated: December 27, 2025
 - Free tier: Personal, non-commercial use
-- Pro tier: $12/month, non-transferable, non-refundable
+- Pro tier: $12/month or $99/year, non-transferable, non-refundable
+- 3 device activations per license
 - Liability limitations
 - "AS IS" warranty disclaimer
 - Contact: hello@a11ylens.com
@@ -1012,7 +1174,8 @@ All website pages use the same OKLCH design tokens as the extension:
 UI Components     → src/sidepanel/components/
 Hooks             → src/sidepanel/hooks/
 Message Types     → src/lib/messages.ts
-License Logic     → src/lib/licenseValidator.ts
+License API       → src/lib/licenseService.ts
+Legacy License    → src/lib/licenseValidator.ts
 Export Logic      → src/lib/export/
 Content Script    → src/content/content-script.ts
 Service Worker    → src/background/service-worker.ts
@@ -1020,16 +1183,23 @@ Design Tokens     → src/styles/index.css
 Extension Config  → public/manifest.json
 Build Config      → vite.config.ts
 Test Setup        → src/test/setup.ts
+Backend API       → api/src/
 ```
 
 ### Commands Cheatsheet
 
 ```bash
+# Extension
 npm run build        # Build extension
 npm run dev          # Watch mode
 npm test             # Run tests
 npm run icons        # Generate icons
-node generate-license-key.js 2025 12 31  # Test license
+node generate-license-key.js 2025 12 31  # Legacy test license
+
+# Backend API (from api/ directory)
+npm run dev          # Local development
+npm run deploy       # Deploy to Cloudflare Workers
+wrangler secret put LEMONSQUEEZY_API_KEY  # Set secrets
 ```
 
 ### Chrome Extension Cheatsheet
@@ -1044,4 +1214,4 @@ Debug worker:    chrome://extensions → Service worker link
 
 ---
 
-*Last updated: December 2025*
+*Last updated: January 2026*
