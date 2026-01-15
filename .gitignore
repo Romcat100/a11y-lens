@@ -140,3 +140,6 @@ vite.config.ts.timestamp-*
 
 # Distribution archives
 *.zip
+
+# Claude Code local settings
+.claude/settings.local.json
