@@ -39,7 +39,8 @@
 ### Core Features
 - WCAG 2.1 AA and WCAG 2.2 AA scanning
 - Visual highlighting of violations on the page (color-coded by severity)
-- Export to HTML, PDF, and JSON
+- Severity filters to toggle visibility of Critical/Serious/Moderate/Minor issues
+- Export to HTML, PDF, and JSON (respects active filters)
 - Side panel interface (Chrome 114+ required)
 - Keyboard shortcut: `Alt+Shift+A` (customizable at `chrome://extensions/shortcuts`)
 - Iframe scanning support
@@ -106,7 +107,17 @@ A11y Lens follows Chrome Manifest V3 architecture with three isolated components
 7. Service worker forwards response to side panel
 8. Side panel updates UI with results
 9. Side panel sends `HIGHLIGHT_ALL` request with results
-10. Content script creates visual overlays on affected elements
+10. Content script creates visual overlays on affected elements (with `data-severity` attribute)
+
+### Data Flow Example: Toggling Severity Filter
+
+1. User clicks a severity chip in SeverityFilter component
+2. `handleToggleSeverity` updates `enabledSeverities` state (add/remove from Set)
+3. Side panel sends `UPDATE_HIGHLIGHT_VISIBILITY` with enabled severities array
+4. Service worker forwards message to content script
+5. Content script toggles `display: none` on overlays based on their `data-severity`
+6. Side panel filters displayed SeverityGroup components
+7. Exports only include violations matching enabled severities
 
 ---
 
@@ -153,7 +164,8 @@ a11y-lens/
 │   │   │   └── exportUtils.ts
 │   │   ├── licenseService.ts  # API client for Lemon Squeezy license operations
 │   │   ├── licenseValidator.ts # Legacy license validation (client-side)
-│   │   └── messages.ts        # Type-safe message definitions
+│   │   ├── messages.ts        # Type-safe message definitions
+│   │   └── types.ts           # Shared types (Severity, SEVERITY_CONFIG)
 │   ├── sidepanel/
 │   │   ├── components/
 │   │   │   ├── __tests__/     # Component tests
@@ -164,6 +176,7 @@ a11y-lens/
 │   │   │   ├── ResultsPanel.tsx
 │   │   │   ├── ScanButton.tsx
 │   │   │   ├── SettingsPanel.tsx
+│   │   │   ├── SeverityFilter.tsx # Toggle chips for filtering by severity
 │   │   │   ├── SeverityGroup.tsx
 │   │   │   ├── SuccessState.tsx
 │   │   │   ├── UpgradeBanner.tsx
@@ -203,6 +216,7 @@ a11y-lens/
 |------|---------|--------------|
 | `CLAUDE.md` | Code style requirements | Always - before writing any code |
 | `src/lib/messages.ts` | Message type definitions | When working with component communication |
+| `src/lib/types.ts` | Shared types (Severity, colors) | When working with severity levels |
 | `src/sidepanel/App.tsx` | Main UI component | When modifying UI flow |
 | `src/content/content-script.ts` | Scanning and highlighting | When modifying scan behavior |
 | `src/background/service-worker.ts` | Message routing | When debugging communication issues |
@@ -225,6 +239,7 @@ a11y-lens/
 | Add new message type | `src/lib/messages.ts`, both sender and receiver |
 | Modify scan behavior | `src/content/content-script.ts` |
 | Change highlight appearance | `src/content/content-script.ts` (createHighlightOverlay) |
+| Modify severity filters | `src/sidepanel/components/SeverityFilter.tsx`, `src/lib/types.ts` |
 | Add export format | `src/lib/export/`, `src/sidepanel/components/ExportButton.tsx` |
 | Modify storage | `src/sidepanel/hooks/useStorage.ts` |
 | Change license validation | `src/lib/licenseService.ts` (API), `api/src/` (backend) |
@@ -289,6 +304,12 @@ interface ScrollToElementRequest {
 interface ClearHighlightRequest {
   type: 'CLEAR_HIGHLIGHT';
 }
+
+// Toggle visibility of highlights by severity
+interface UpdateHighlightVisibilityRequest {
+  type: 'UPDATE_HIGHLIGHT_VISIBILITY';
+  enabledSeverities: Severity[];  // from src/lib/types.ts
+}
 ```
 
 ### Content Script → Service Worker → Side Panel
@@ -330,6 +351,30 @@ interface ContentScriptReady {
 3. Add handler in receiver (service worker or content script)
 4. Add type guard if needed (see `isScanSuccess` pattern)
 
+### Severity Types (`src/lib/types.ts`)
+
+Shared severity types used across components:
+
+```typescript
+// Severity levels (maps to axe-core impact levels)
+export type Severity = 'critical' | 'serious' | 'moderate' | 'minor';
+
+// Display order (most severe first)
+export const SEVERITY_ORDER: Severity[] = ['critical', 'serious', 'moderate', 'minor'];
+
+// UI configuration for each severity
+export const SEVERITY_CONFIG: Record<Severity, {
+  label: string;      // Display name
+  colorClass: string; // Tailwind text color class
+  bgClass: string;    // Tailwind background class
+}> = {
+  critical: { label: 'Critical', colorClass: 'text-critical', bgClass: 'bg-critical' },
+  serious:  { label: 'Serious',  colorClass: 'text-serious',  bgClass: 'bg-serious' },
+  moderate: { label: 'Moderate', colorClass: 'text-moderate', bgClass: 'bg-moderate' },
+  minor:    { label: 'Minor',    colorClass: 'text-minor',    bgClass: 'bg-minor' },
+};
+```
+
 ---
 
 ## Component Hierarchy
@@ -348,8 +393,9 @@ App.tsx
 ├── Error display (when status === 'error')
 ├── SuccessState (when results && no violations)
 ├── ResultsPanel (when results && has violations)
+│   ├── SeverityFilter (toggle chips for each severity)
 │   ├── ExportButton (dropdown: HTML/PDF/JSON)
-│   └── SeverityGroup × 4 (critical/serious/moderate/minor)
+│   └── SeverityGroup × n (filtered by enabled severities)
 │       └── IssueCard × n
 │           ├── Violation summary (collapsible)
 │           ├── Fix instructions
@@ -362,11 +408,12 @@ App.tsx
 
 | Component | State | Key Props |
 |-----------|-------|-----------|
-| `App` | Coordinates all state via hooks | None |
+| `App` | Coordinates all state via hooks, `enabledSeverities` | None |
 | `Header` | None | `scansRemaining`, `isPro`, `onSettingsClick` |
 | `WcagToggle` | None | `value`, `onChange`, `disabled` |
 | `ScanButton` | None | `onClick`, `isScanning`, `disabled` |
-| `ResultsPanel` | None | `results`, `onHighlight`, `wcagLevel` |
+| `ResultsPanel` | None | `results`, `onHighlight`, `wcagLevel`, `enabledSeverities`, `onToggleSeverity` |
+| `SeverityFilter` | None | `enabledSeverities`, `onToggle`, `violationCounts` |
 | `SeverityGroup` | `isExpanded` | `severity`, `violations`, `onHighlight` |
 | `IssueCard` | `isExpanded`, `copied` | `violation`, `onHighlight` |
 | `ExportButton` | `isOpen` | `results`, `wcagLevel` |
@@ -376,7 +423,32 @@ App.tsx
 
 ## State Management
 
-State is managed through two custom hooks in `src/sidepanel/hooks/`:
+State is managed through two custom hooks in `src/sidepanel/hooks/` plus local state in `App.tsx`:
+
+### App.tsx Local State
+
+```typescript
+// Severity filter state (session-only, resets on panel close)
+const [enabledSeverities, setEnabledSeverities] = useState<Set<Severity>>(
+  () => new Set(SEVERITY_ORDER)  // All enabled by default
+);
+
+// Toggle handler sends UPDATE_HIGHLIGHT_VISIBILITY to content script
+const handleToggleSeverity = useCallback(async (severity: Severity) => {
+  const newEnabled = new Set(enabledSeverities);
+  if (newEnabled.has(severity)) {
+    newEnabled.delete(severity);
+  } else {
+    newEnabled.add(severity);
+  }
+  setEnabledSeverities(newEnabled);
+  await chrome.runtime.sendMessage({
+    type: 'UPDATE_HIGHLIGHT_VISIBILITY',
+    enabledSeverities: Array.from(newEnabled),
+  });
+}, [enabledSeverities]);
+```
+
 
 ### useScanner
 
@@ -1159,6 +1231,7 @@ All website pages use the same OKLCH design tokens as the extension:
 UI Components     → src/sidepanel/components/
 Hooks             → src/sidepanel/hooks/
 Message Types     → src/lib/messages.ts
+Severity Types    → src/lib/types.ts
 License API       → src/lib/licenseService.ts
 Legacy License    → src/lib/licenseValidator.ts
 Export Logic      → src/lib/export/
