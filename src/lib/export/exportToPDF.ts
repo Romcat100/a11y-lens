@@ -89,72 +89,100 @@ function getPrintStyles(): string {
 		}
 
 		.header {
-			background: oklch(50% .13 240);
-			color: white;
-			padding: 1.5rem;
-			margin-bottom: 1.5rem;
+			background: white;
+			border: 1px solid #e5e7eb;
 			border-radius: 4px;
+			margin-bottom: 1.5rem;
+			overflow: hidden;
 			-webkit-print-color-adjust: exact;
 			print-color-adjust: exact;
 		}
 
-		.header-content {
+		.header-accent {
+			height: 4px;
+			background: oklch(50% .13 240);
+			-webkit-print-color-adjust: exact;
+			print-color-adjust: exact;
+		}
+
+		.header-main {
+			padding: 1rem 1.5rem;
+		}
+
+		.header-brand {
 			display: flex;
 			align-items: center;
-			gap: 0.75rem;
-			margin-bottom: 0.75rem;
+			gap: 0.5rem;
+			margin-bottom: 0.25rem;
 		}
 
 		.logo {
-			width: 36px;
-			height: 36px;
-			background: white;
+			width: 32px;
+			height: 32px;
+			background: oklch(50% .13 240);
 			border-radius: 6px;
 			display: flex;
 			align-items: center;
 			justify-content: center;
+			-webkit-print-color-adjust: exact;
+			print-color-adjust: exact;
 		}
 
 		.logo svg {
-			color: oklch(50% .13 240);
+			color: white;
 		}
 
 		.header h1 {
-			font-size: 1.5rem;
+			font-size: 1.25rem;
 			font-weight: 700;
-			text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+			color: #111827;
 		}
 
 		.page-title {
-			font-size: 1.125rem;
+			font-size: 1rem;
 			font-weight: 600;
-			margin-bottom: 0.5rem;
-			text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+			color: #374151;
+			margin-left: 2.25rem;
 		}
 
-		.metadata {
-			display: grid;
-			grid-template-columns: repeat(2, 1fr);
-			gap: 0.75rem;
-			font-size: 0.875rem;
+		.header-url {
+			padding: 0.75rem 1.5rem;
+			border-top: 1px solid #e5e7eb;
 		}
 
-		.metadata-item {
-			display: flex;
-			flex-direction: column;
-		}
-
-		.metadata-label {
-			font-weight: 700;
+		.header-url .metadata-label {
+			font-size: 0.75rem;
+			font-weight: 600;
+			color: #6b7280;
+			display: block;
 			margin-bottom: 0.25rem;
-			text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 		}
 
-		.metadata-item span:not(.metadata-label) {
-			font-weight: 500;
-			text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-			overflow-wrap: break-word;
-			word-wrap: break-word;
+		.header-url .url-value {
+			font-size: 0.813rem;
+			color: #1f2937;
+			word-break: break-all;
+		}
+
+		.header-meta {
+			padding: 0.75rem 1.5rem;
+			border-top: 1px solid #e5e7eb;
+			background: #f9fafb;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5rem 1rem;
+			font-size: 0.813rem;
+			color: #4b5563;
+			-webkit-print-color-adjust: exact;
+			print-color-adjust: exact;
+		}
+
+		.header-meta strong {
+			color: #374151;
+		}
+
+		.meta-separator {
+			color: #9ca3af;
 		}
 
 		.summary {
@@ -354,35 +382,30 @@ function getPrintStyles(): string {
  */
 function getHeader(metadata: ReturnType<typeof buildMetadata>): string {
 	return `<header class="header">
-		<div class="header-content">
-			<div class="logo">
-				<svg width="34" height="34" viewBox="0 0 24 24" fill="none">
-					<!-- A11y Lens Logo -->
-					<circle cx="10" cy="10" r="6" stroke="currentColor" stroke-width="1.2" fill="none" />
-					<rect x="13.5" y="15.5" width="8" height="1.8" rx="0.6" fill="currentColor" transform="rotate(45 16.5 16.5)" />
-					<polyline points="7,10 9,12.5 13,8" stroke="currentColor" stroke-width="1.4" fill="none" />
-				</svg>
+		<div class="header-accent"></div>
+		<div class="header-main">
+			<div class="header-brand">
+				<div class="logo">
+					<svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+						<circle cx="10" cy="10" r="6" stroke="currentColor" stroke-width="1.2" fill="none" />
+						<rect x="13.5" y="15.5" width="8" height="1.8" rx="0.6" fill="currentColor" transform="rotate(45 16.5 16.5)" />
+						<polyline points="7,10 9,12.5 13,8" stroke="currentColor" stroke-width="1.4" fill="none" />
+					</svg>
+				</div>
+				<h1>A11y Lens</h1>
 			</div>
-			<h1>A11y Lens</h1>
+			<div class="page-title">${escapeHtml(metadata.pageTitle)}</div>
 		</div>
-		<div class="page-title">${escapeHtml(metadata.pageTitle)}</div>
-		<div class="metadata">
-			<div class="metadata-item">
-				<span class="metadata-label">Scanned URL</span>
-				<span>${escapeHtml(metadata.scannedUrl)}</span>
-			</div>
-			<div class="metadata-item">
-				<span class="metadata-label">Scan Date</span>
-				<span>${formatDate(metadata.scanDate)}</span>
-			</div>
-			<div class="metadata-item">
-				<span class="metadata-label">Standard</span>
-				<span>${metadata.wcagLevel}</span>
-			</div>
-			<div class="metadata-item">
-				<span class="metadata-label">Engine</span>
-				<span>axe-core ${metadata.axeCoreVersion}</span>
-			</div>
+		<div class="header-url">
+			<span class="metadata-label">Scanned URL</span>
+			<span class="url-value">${escapeHtml(metadata.scannedUrl)}</span>
+		</div>
+		<div class="header-meta">
+			<span><strong>Scan Date:</strong> ${formatDate(metadata.scanDate)}</span>
+			<span class="meta-separator">•</span>
+			<span><strong>Standard:</strong> ${metadata.wcagLevel}</span>
+			<span class="meta-separator">•</span>
+			<span><strong>Engine:</strong> axe-core ${metadata.axeCoreVersion}</span>
 		</div>
 	</header>`;
 }
