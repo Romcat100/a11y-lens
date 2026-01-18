@@ -12,7 +12,7 @@ interface SettingsPanelProps {
 }
 
 // Lemon Squeezy checkout URL
-const CHECKOUT_URL = 'https://a11ylens.lemonsqueezy.com/checkout/';
+const CHECKOUT_URL = 'https://a11ylens.lemonsqueezy.com/checkout/buy/a2c36729-0e49-4a8c-a885-dca86d3553eb?discount=0';
 
 export function SettingsPanel({
 	licenseKey,
