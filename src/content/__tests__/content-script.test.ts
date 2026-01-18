@@ -483,6 +483,44 @@ describe('content-script', () => {
 				error: 'Scroll failed',
 			});
 		});
+
+		it('should toggle off glow when clicking the same element again', async () => {
+			const element = createMockElement('button');
+			element.scrollIntoView = vi.fn();
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			// Create highlight first
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: 'critical',
+						nodes: [{ target: ['#test'] } as NodeResult],
+					} as Result,
+				],
+			} as AxeResults;
+
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, vi.fn());
+
+			const overlay = vi.mocked(document.body.appendChild).mock.calls[0][0] as HTMLElement;
+
+			// First click - should add glow
+			messageListener({ type: 'SCROLL_TO_ELEMENT', selector: '#test' }, {}, vi.fn());
+			expect(overlay.classList.contains('a11y-lens-active')).toBe(true);
+			expect(element.scrollIntoView).toHaveBeenCalledTimes(1);
+
+			// Second click on same element - should remove glow and NOT scroll
+			const sendResponse = vi.fn();
+			messageListener({ type: 'SCROLL_TO_ELEMENT', selector: '#test' }, {}, sendResponse);
+			expect(overlay.classList.contains('a11y-lens-active')).toBe(false);
+			expect(element.scrollIntoView).toHaveBeenCalledTimes(1); // Still 1, not scrolled again
+			expect(sendResponse).toHaveBeenCalledWith({ type: 'HIGHLIGHT_SUCCESS' });
+		});
 	});
 
 	describe('CLEAR_HIGHLIGHT', () => {
@@ -729,7 +767,7 @@ describe('content-script', () => {
 			expect(sendResponse).toHaveBeenCalledWith({ type: 'HIGHLIGHT_SUCCESS' });
 		});
 
-		it('should clear active pulse animation when toggling', async () => {
+		it('should clear active glow when toggling', async () => {
 			const element = createMockElement('div');
 			element.scrollIntoView = vi.fn();
 			mockElements.set('#test', element);
@@ -755,11 +793,11 @@ describe('content-script', () => {
 				.mocked(document.body.appendChild)
 				.mock.calls.map(([el]) => el as HTMLElement);
 
-			// Simulate clicking on element to activate pulse
+			// Simulate clicking on element to activate glow
 			messageListener({ type: 'SCROLL_TO_ELEMENT', selector: '#test' }, {}, vi.fn());
 			expect(overlays[0].classList.contains('a11y-lens-active')).toBe(true);
 
-			// Toggle filter should clear the pulse
+			// Toggle filter should clear the glow
 			messageListener(
 				{ type: 'UPDATE_HIGHLIGHT_VISIBILITY', enabledSeverities: ['critical'] },
 				{},

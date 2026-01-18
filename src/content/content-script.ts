@@ -155,15 +155,24 @@ function handleScrollToElement(
 			return;
 		}
 
-		// Remove pulse from all overlays
+		// Find the target overlay
+		const targetOverlay = highlightOverlays.find(
+			(overlay) => overlay.dataset.selector === selector
+		);
+
+		// If clicking the already-active element, toggle it off
+		if (targetOverlay?.classList.contains('a11y-lens-active')) {
+			targetOverlay.classList.remove('a11y-lens-active');
+			sendResponse({ type: 'HIGHLIGHT_SUCCESS' });
+			return;
+		}
+
+		// Remove glow from all overlays
 		for (const overlay of highlightOverlays) {
 			overlay.classList.remove('a11y-lens-active');
 		}
 
-		// Add pulse to the clicked overlay
-		const targetOverlay = highlightOverlays.find(
-			(overlay) => overlay.dataset.selector === selector
-		);
+		// Add glow to the clicked overlay
 		if (targetOverlay) {
 			targetOverlay.classList.add('a11y-lens-active');
 		}
@@ -192,7 +201,7 @@ function handleUpdateVisibility(
 		const enabledSet = new Set(enabledSeverities);
 
 		for (const overlay of highlightOverlays) {
-			// Clear any active pulse animation when toggling filters
+			// Clear any active glow when toggling filters
 			overlay.classList.remove('a11y-lens-active');
 
 			const severity = overlay.dataset.severity as Severity;
