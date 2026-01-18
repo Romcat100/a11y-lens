@@ -10,7 +10,7 @@ export function ScanButton({ onClick, isScanning, disabled }: ScanButtonProps) {
 			type="button"
 			onClick={onClick}
 			disabled={disabled || isScanning}
-			class="group relative mb-6 w-full overflow-hidden rounded-lg bg-primary-600 px-4 py-3.5 font-semibold text-white shadow-md transition-all hover:bg-primary-700 hover:shadow-lg active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-primary-600 disabled:hover:shadow-md disabled:active:scale-100"
+			class="group relative mb-6 w-full overflow-hidden rounded-lg bg-primary-600 px-4 py-3.5 text-base font-semibold text-white shadow-md transition-all hover:bg-primary-700 hover:shadow-lg active:scale-[0.98] disabled:opacity-50 disabled:hover:bg-primary-600 disabled:hover:shadow-md disabled:active:scale-100"
 		>
 			<span class="relative z-10 flex items-center justify-center gap-2">
 				{isScanning ? (
