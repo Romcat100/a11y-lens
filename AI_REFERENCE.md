@@ -137,8 +137,6 @@ a11y-lens/
 │   ├── privacy-policy.html    # Website privacy policy
 │   ├── terms-and-conditions.html  # Website T&C
 │   └── manifest.json          # Chrome extension manifest
-├── scripts/
-│   └── generate-icons.js      # Pure Node.js PNG icon generator
 ├── src/
 │   ├── assets/
 │   │   └── fonts/
@@ -815,19 +813,6 @@ dist/
 ├── privacy-policy.html
 └── terms-and-conditions.html
 ```
-
-### Icon Generation
-
-Pure Node.js PNG encoder (no dependencies!):
-
-```bash
-node scripts/generate-icons.js
-```
-
-- Generates 16, 32, 48, 128px PNGs (Chrome extension standard sizes)
-- Design: Blue rounded square with white magnifying glass + checkmark
-- 3x3 supersampling for smooth anti-aliasing
-- Runs automatically on `npm install` (postinstall)
 
 ---
 
