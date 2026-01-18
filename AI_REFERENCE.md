@@ -697,7 +697,7 @@ Design tokens defined in `src/styles/index.css` using `@theme` directive:
   /* Severity colors */
   --color-critical: oklch(0.52 0.20 20);   /* Red */
   --color-serious: oklch(0.60 0.18 60);    /* Orange */
-  --color-moderate: oklch(0.68 0.13 80);   /* Amber */
+  --color-moderate: oklch(0.55 0.14 80);   /* Amber */
   --color-minor: oklch(0.52 0.01 250);     /* Gray */
 
   /* Surfaces */

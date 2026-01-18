@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useState, useEffect, useCallback } from 'preact/hooks';
 import { useScanner } from './hooks/useScanner';
 import { useStorage } from './hooks/useStorage';
 import { Header } from './components/Header';
@@ -10,10 +10,15 @@ import { SuccessState } from './components/SuccessState';
 import { ResultsPanel } from './components/ResultsPanel';
 import { UpgradeBanner } from './components/UpgradeBanner';
 import type { WcagLevel } from '@/lib/messages';
+import type { Severity } from '@/lib/types';
+import { SEVERITY_ORDER } from '@/lib/types';
 
 export function App() {
 	const [wcagLevel, setWcagLevel] = useState<WcagLevel>('wcag21aa');
 	const [showSettings, setShowSettings] = useState(false);
+	const [enabledSeverities, setEnabledSeverities] = useState<Set<Severity>>(
+		() => new Set(SEVERITY_ORDER)
+	);
 	const { state, scan, highlightElement } = useScanner();
 	const {
 		scansRemaining,
@@ -57,6 +62,26 @@ export function App() {
 		await incrementScanCount();
 		await scan(wcagLevel);
 	};
+
+	const handleToggleSeverity = useCallback(async (severity: Severity) => {
+		const newEnabled = new Set(enabledSeverities);
+		if (newEnabled.has(severity)) {
+			newEnabled.delete(severity);
+		} else {
+			newEnabled.add(severity);
+		}
+		setEnabledSeverities(newEnabled);
+
+		// Update highlights on the page
+		try {
+			await chrome.runtime.sendMessage({
+				type: 'UPDATE_HIGHLIGHT_VISIBILITY',
+				enabledSeverities: Array.from(newEnabled),
+			});
+		} catch (error) {
+			console.error('[A11y Lens] Failed to update highlight visibility:', error);
+		}
+	}, [enabledSeverities]);
 
 	const isScanning = state.status === 'scanning';
 	const results = state.status === 'success' ? state.results : null;
@@ -141,6 +166,8 @@ export function App() {
 						results={results}
 						onHighlight={highlightElement}
 						wcagLevel={scannedWcagLevel}
+						enabledSeverities={enabledSeverities}
+						onToggleSeverity={handleToggleSeverity}
 					/>
 				)}
 			</div>

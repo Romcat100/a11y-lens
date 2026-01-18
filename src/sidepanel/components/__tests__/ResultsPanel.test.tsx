@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@/test/utils/testUtils';
 import type { AxeResults, Result } from 'axe-core';
+import type { Severity } from '@/lib/types';
+import { SEVERITY_ORDER } from '@/lib/types';
 import { ResultsPanel } from '../ResultsPanel';
+
+// Default props for tests
+const defaultEnabledSeverities = new Set<Severity>(SEVERITY_ORDER);
+const defaultOnToggleSeverity = vi.fn();
 
 vi.mock('@/lib/export/exportToHTML');
 vi.mock('@/lib/export/exportToPDF');
@@ -61,6 +67,8 @@ describe('ResultsPanel', () => {
 				results={mockResults}
 				onHighlight={vi.fn()}
 				wcagLevel="wcag21aa"
+				enabledSeverities={defaultEnabledSeverities}
+				onToggleSeverity={defaultOnToggleSeverity}
 			/>
 		);
 
@@ -78,6 +86,8 @@ describe('ResultsPanel', () => {
 				results={singleViolationResults}
 				onHighlight={vi.fn()}
 				wcagLevel="wcag21aa"
+				enabledSeverities={defaultEnabledSeverities}
+				onToggleSeverity={defaultOnToggleSeverity}
 			/>
 		);
 
@@ -90,6 +100,8 @@ describe('ResultsPanel', () => {
 				results={mockResults}
 				onHighlight={vi.fn()}
 				wcagLevel="wcag21aa"
+				enabledSeverities={defaultEnabledSeverities}
+				onToggleSeverity={defaultOnToggleSeverity}
 			/>
 		);
 
@@ -113,6 +125,8 @@ describe('ResultsPanel', () => {
 				results={singleNodeResults}
 				onHighlight={vi.fn()}
 				wcagLevel="wcag21aa"
+				enabledSeverities={defaultEnabledSeverities}
+				onToggleSeverity={defaultOnToggleSeverity}
 			/>
 		);
 
@@ -126,6 +140,8 @@ describe('ResultsPanel', () => {
 				results={mockResults}
 				onHighlight={vi.fn()}
 				wcagLevel="wcag21aa"
+				enabledSeverities={defaultEnabledSeverities}
+				onToggleSeverity={defaultOnToggleSeverity}
 			/>
 		);
 
@@ -138,12 +154,15 @@ describe('ResultsPanel', () => {
 				results={mockResults}
 				onHighlight={vi.fn()}
 				wcagLevel="wcag21aa"
+				enabledSeverities={defaultEnabledSeverities}
+				onToggleSeverity={defaultOnToggleSeverity}
 			/>
 		);
 
-		expect(screen.getByText('Critical')).toBeInTheDocument();
-		expect(screen.getByText('Serious')).toBeInTheDocument();
-		expect(screen.getByText('Moderate')).toBeInTheDocument();
+		// Each severity appears twice: once in filter chip, once in severity group header
+		expect(screen.getAllByText('Critical')).toHaveLength(2);
+		expect(screen.getAllByText('Serious')).toHaveLength(2);
+		expect(screen.getAllByText('Moderate')).toHaveLength(2);
 	});
 
 	it('should not render SeverityGroup for severity levels with no violations', () => {
@@ -152,6 +171,8 @@ describe('ResultsPanel', () => {
 				results={mockResults}
 				onHighlight={vi.fn()}
 				wcagLevel="wcag21aa"
+				enabledSeverities={defaultEnabledSeverities}
+				onToggleSeverity={defaultOnToggleSeverity}
 			/>
 		);
 
@@ -165,6 +186,8 @@ describe('ResultsPanel', () => {
 				results={mockResults}
 				onHighlight={vi.fn()}
 				wcagLevel="wcag21aa"
+				enabledSeverities={defaultEnabledSeverities}
+				onToggleSeverity={defaultOnToggleSeverity}
 			/>
 		);
 
@@ -181,12 +204,15 @@ describe('ResultsPanel', () => {
 				results={mockResults}
 				onHighlight={handleHighlight}
 				wcagLevel="wcag21aa"
+				enabledSeverities={defaultEnabledSeverities}
+				onToggleSeverity={defaultOnToggleSeverity}
 			/>
 		);
 
 		// The SeverityGroup should receive the onHighlight handler
 		// We can verify this by checking that the component renders without errors
-		expect(screen.getByText('Critical')).toBeInTheDocument();
+		// Critical appears twice: once in filter chip, once in severity group header
+		expect(screen.getAllByText('Critical')).toHaveLength(2);
 	});
 
 	it('should pass wcagLevel to ExportButton', () => {
@@ -195,6 +221,8 @@ describe('ResultsPanel', () => {
 				results={mockResults}
 				onHighlight={vi.fn()}
 				wcagLevel="wcag22aa"
+				enabledSeverities={defaultEnabledSeverities}
+				onToggleSeverity={defaultOnToggleSeverity}
 			/>
 		);
 

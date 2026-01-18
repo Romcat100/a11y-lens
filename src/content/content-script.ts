@@ -15,16 +15,14 @@ import type {
 	WcagLevel,
 } from '@/lib/messages';
 import type { AxeResults } from 'axe-core';
+import type { Severity } from '@/lib/types';
 
 // All highlight overlays currently on the page
 const highlightOverlays: HTMLElement[] = [];
-
-// Severity color mapping (excluding null from ImpactValue)
-type Severity = 'critical' | 'serious' | 'moderate' | 'minor';
 const SEVERITY_COLORS: Record<Severity, string> = {
 	critical: 'oklch(0.55 0.22 25)', // red
 	serious: 'oklch(0.62 0.20 65)', // orange
-	moderate: 'oklch(0.70 0.15 85)', // amber
+	moderate: 'oklch(0.58 0.16 80)', // amber
 	minor: 'oklch(0.55 0.02 250)', // gray
 };
 
@@ -71,6 +69,10 @@ async function handleMessage(
 		case 'CLEAR_HIGHLIGHT':
 			clearAllHighlights();
 			sendResponse({ type: 'HIGHLIGHT_SUCCESS' });
+			break;
+
+		case 'UPDATE_HIGHLIGHT_VISIBILITY':
+			handleUpdateVisibility(message.enabledSeverities, sendResponse);
 			break;
 	}
 }
@@ -178,6 +180,34 @@ function handleScrollToElement(
 		sendResponse({
 			type: 'HIGHLIGHT_ERROR',
 			error: error instanceof Error ? error.message : 'Scroll failed',
+		});
+	}
+}
+
+function handleUpdateVisibility(
+	enabledSeverities: Severity[],
+	sendResponse: (response: ContentScriptMessage) => void
+): void {
+	try {
+		const enabledSet = new Set(enabledSeverities);
+
+		for (const overlay of highlightOverlays) {
+			// Clear any active pulse animation when toggling filters
+			overlay.classList.remove('a11y-lens-active');
+
+			const severity = overlay.dataset.severity as Severity;
+			if (enabledSet.has(severity)) {
+				overlay.style.display = '';
+			} else {
+				overlay.style.display = 'none';
+			}
+		}
+
+		sendResponse({ type: 'HIGHLIGHT_SUCCESS' });
+	} catch (error) {
+		sendResponse({
+			type: 'HIGHLIGHT_ERROR',
+			error: error instanceof Error ? error.message : 'Update visibility failed',
 		});
 	}
 }

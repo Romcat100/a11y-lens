@@ -1,40 +1,14 @@
 import { useState } from 'preact/hooks';
 import type { Result } from 'axe-core';
+import type { Severity } from '@/lib/types';
+import { SEVERITY_CONFIG } from '@/lib/types';
 import { IssueCard } from './IssueCard';
-
-type Severity = 'critical' | 'serious' | 'moderate' | 'minor';
 
 interface SeverityGroupProps {
 	severity: Severity;
 	violations: Result[];
 	onHighlight: (selector: string) => void;
 }
-
-const SEVERITY_CONFIG: Record<
-	Severity,
-	{ label: string; colorClass: string; bgClass: string }
-> = {
-	critical: {
-		label: 'Critical',
-		colorClass: 'text-critical',
-		bgClass: 'bg-critical',
-	},
-	serious: {
-		label: 'Serious',
-		colorClass: 'text-serious',
-		bgClass: 'bg-serious',
-	},
-	moderate: {
-		label: 'Moderate',
-		colorClass: 'text-moderate',
-		bgClass: 'bg-moderate',
-	},
-	minor: {
-		label: 'Minor',
-		colorClass: 'text-minor',
-		bgClass: 'bg-minor',
-	},
-};
 
 export function SeverityGroup({
 	severity,

@@ -7,6 +7,7 @@
  */
 
 import type { AxeResults } from 'axe-core';
+import type { Severity } from './types';
 
 // WCAG conformance levels we support
 export type WcagLevel = 'wcag21aa' | 'wcag22aa';
@@ -31,11 +32,17 @@ export interface ClearHighlightRequest {
 	type: 'CLEAR_HIGHLIGHT';
 }
 
+export interface UpdateHighlightVisibilityRequest {
+	type: 'UPDATE_HIGHLIGHT_VISIBILITY';
+	enabledSeverities: Severity[];
+}
+
 export type SidePanelMessage =
 	| ScanRequest
 	| HighlightAllRequest
 	| ScrollToElementRequest
-	| ClearHighlightRequest;
+	| ClearHighlightRequest
+	| UpdateHighlightVisibilityRequest;
 
 // Messages from Content Script to Service Worker (responses)
 export interface ScanSuccess {

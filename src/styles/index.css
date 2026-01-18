@@ -26,7 +26,7 @@
 	/* Severity colors - sharper, less warm */
 	--color-critical: oklch(0.52 0.20 20);
 	--color-serious: oklch(0.60 0.18 60);
-	--color-moderate: oklch(0.68 0.13 80);
+	--color-moderate: oklch(0.55 0.14 80);
 	--color-minor: oklch(0.52 0.01 250);
 
 	/* Surface colors - cooler, more neutral */
