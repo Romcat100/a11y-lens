@@ -240,6 +240,7 @@ function createHighlightOverlay(
 		pointer-events: none;
 		z-index: 2147483647;
 		box-sizing: border-box;
+		--highlight-color: ${color};
 	`;
 
 	return overlay;
@@ -252,20 +253,11 @@ function clearAllHighlights(): void {
 	highlightOverlays.length = 0;
 }
 
-// Inject CSS animation
+// Inject CSS for active/focus glow effect
 const style = document.createElement('style');
 style.textContent = `
-	@keyframes a11y-lens-pulse {
-		0%, 100% {
-			border-width: 4px;
-		}
-		50% {
-			border-width: 8px;
-		}
-	}
-
 	.a11y-lens-active {
-		animation: a11y-lens-pulse 0.8s ease-in-out infinite !important;
+		box-shadow: 0 0 0 4px var(--highlight-color), 0 0 16px 4px var(--highlight-color) !important;
 	}
 `;
 document.head.appendChild(style);

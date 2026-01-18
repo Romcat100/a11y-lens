@@ -105,10 +105,11 @@ describe('content-script', () => {
 			await import('../content-script');
 
 			const styles = document.head.querySelectorAll('style');
-			const hasAnimation = Array.from(styles).some((style) =>
-				style.textContent?.includes('a11y-lens-pulse')
+			const hasGlowStyle = Array.from(styles).some((style) =>
+				style.textContent?.includes('a11y-lens-active') &&
+				style.textContent?.includes('box-shadow')
 			);
-			expect(hasAnimation).toBe(true);
+			expect(hasGlowStyle).toBe(true);
 		});
 	});
 
