@@ -37,6 +37,19 @@ interface ApiResponse {
 }
 
 /**
+ * Map API error messages to user-friendly text
+ */
+function humanizeError(error: string | undefined): string | undefined {
+	if (!error) return undefined;
+
+	if (error === 'license_key not found.') {
+		return 'License key not found.';
+	}
+
+	return error;
+}
+
+/**
  * Activate a license key for this extension instance
  */
 export async function activateLicense(licenseKey: string): Promise<ActivationResult> {
@@ -61,7 +74,7 @@ export async function activateLicense(licenseKey: string): Promise<ActivationRes
 			expiresAt: data.expires_at,
 			activationLimit: data.activation_limit,
 			activationUsage: data.activation_usage,
-			error: data.error,
+			error: humanizeError(data.error),
 		};
 	} catch (error) {
 		console.error('[A11y Lens] License activation failed:', error);
@@ -101,7 +114,7 @@ export async function validateLicense(
 			expiresAt: data.expires_at,
 			activationLimit: data.activation_limit,
 			activationUsage: data.activation_usage,
-			error: data.error,
+			error: humanizeError(data.error),
 		};
 	} catch (error) {
 		console.error('[A11y Lens] License validation failed:', error);

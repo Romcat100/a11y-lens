@@ -143,7 +143,6 @@ a11y-lens/
 ├── node_modules/
 ├── public/
 │   ├── icons/                 # Generated PNG icons (16, 32, 48, 128)
-│   ├── favicon.svg
 │   ├── index.html             # Website landing page
 │   ├── privacy-policy.html    # Website privacy policy
 │   ├── terms-and-conditions.html  # Website T&C
@@ -848,7 +847,6 @@ dist/
 ├── sidepanel/
 │   ├── index.html
 │   └── index-[hash].js
-├── favicon.svg
 ├── index.html
 ├── manifest.json
 ├── privacy-policy.html

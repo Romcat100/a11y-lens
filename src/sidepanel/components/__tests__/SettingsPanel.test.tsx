@@ -31,7 +31,7 @@ describe('SettingsPanel', () => {
 		render(<SettingsPanel {...defaultProps} />);
 
 		expect(
-			screen.getByText('Enter your Pro license key to unlock unlimited scans')
+			screen.getByText('Enter your Pro license key to unlock unlimited scans and exports')
 		).toBeInTheDocument();
 	});
 
@@ -356,7 +356,10 @@ describe('SettingsPanel', () => {
 		render(<SettingsPanel {...defaultProps} isPro={false} />);
 
 		expect(screen.getByText('Upgrade to Pro')).toBeInTheDocument();
-		expect(screen.getByText('Get Pro License')).toBeInTheDocument();
+		expect(screen.getByText('Annual')).toBeInTheDocument();
+		expect(screen.getByText('Monthly')).toBeInTheDocument();
+		expect(screen.getByText('$99')).toBeInTheDocument();
+		expect(screen.getByText('$12')).toBeInTheDocument();
 	});
 
 	it('should not render upgrade section when Pro', () => {
