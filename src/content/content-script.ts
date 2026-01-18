@@ -80,6 +80,9 @@ async function handleScan(
 	sendResponse: (response: ContentScriptMessage) => void
 ): Promise<void> {
 	try {
+		// Clear any existing highlights before scanning to avoid affecting results
+		clearAllHighlights();
+
 		const results = await axe.run(document, {
 			runOnly: {
 				type: 'tag',
