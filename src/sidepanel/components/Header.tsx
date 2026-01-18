@@ -11,34 +11,36 @@ export function Header({ scansRemaining, isPro, onSettingsClick }: HeaderProps) 
 				{/* Logo */}
 				<div class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-600 shadow-sm">
 					<svg
-						width="24"
-						height="24"
+						width="34"
+						height="34"
 						viewBox="0 0 24 24"
 						fill="none"
 						class="text-white"
 						aria-hidden="true"
 					>
-						{/* Magnifying glass with checkmark - matches PNG icon design */}
+						{/* A11y Lens Logo */}
 						<circle
-							cx="10.5"
-							cy="10.5"
-							r="8.2"
+							cx="10"
+							cy="10"
+							r="6"
 							stroke="currentColor"
-							stroke-width="1.5"
+							stroke-width="1.2"
 							fill="none"
 						/>
-						<path
-							d="M16.5 16.5L22 22"
-							stroke="currentColor"
-							stroke-width="1.7"
-							stroke-linecap="round"
+						<rect
+							x="13.5"
+							y="15.5"
+							width="8"
+							height="1.8"
+							rx="0.6"
+							fill="currentColor"
+							transform="rotate(45 16.5 16.5)"
 						/>
-						<path
-							d="M7 10.5L9.5 13.5L15 7.5"
+						<polyline
+							points="7,10 9,12.5 13,8"
 							stroke="currentColor"
-							stroke-width="1.7"
-							stroke-linecap="round"
-							stroke-linejoin="round"
+							stroke-width="1.4"
+							fill="none"
 						/>
 					</svg>
 				</div>

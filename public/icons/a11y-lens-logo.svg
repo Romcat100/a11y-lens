@@ -1,0 +1,7 @@
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <!-- A11y Lens Logo -->
+  <rect x="4" y="4" width="56" height="56" rx="12" fill="#26596A"/>
+  <circle cx="27" cy="27" r="14" fill="none" stroke="#FEFEFE" stroke-width="2.5"/>
+  <rect x="34.25" y="41" width="19.5" height="4" rx="1.5" fill="#FEFEFE" transform="rotate(45 43 43)"/>
+  <polyline points="20,27 25,32 34,21" fill="none" stroke="#FEFEFE" stroke-width="3"/>
+</svg>

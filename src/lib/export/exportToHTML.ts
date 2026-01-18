@@ -345,10 +345,11 @@ function getHeader(metadata: ReturnType<typeof buildMetadata>): string {
 	return `<header class="header">
 		<div class="header-content">
 			<div class="logo">
-				<svg width="32" height="32" viewBox="0 0 24 24" fill="none">
-					<circle cx="10.5" cy="10.5" r="8.2" stroke="currentColor" stroke-width="1.5" fill="none" />
-					<path d="M16.5 16.5L22 22" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
-					<path d="M7 10.5L9.5 13.5L15 7.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+				<svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+					<!-- A11y Lens Logo -->
+					<circle cx="10" cy="10" r="6" stroke="currentColor" stroke-width="1.2" fill="none" />
+					<rect x="13.5" y="15.5" width="8" height="1.8" rx="0.6" fill="currentColor" transform="rotate(45 16.5 16.5)" />
+					<polyline points="7,10 9,12.5 13,8" stroke="currentColor" stroke-width="1.4" fill="none" />
 				</svg>
 			</div>
 			<h1>A11y Lens</h1>
