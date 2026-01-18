@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useRef } from 'preact/hooks';
-import { isValidLicenseKey, isLegacyKey } from '@/lib/licenseValidator';
 import { activateLicense, validateLicense, deactivateLicense } from '@/lib/licenseService';
 
 interface StorageData {
@@ -131,9 +130,9 @@ export function useStorage(): UseStorage {
 		loadData();
 	}, []);
 
-	// Auto-validate on load for non-legacy keys
+	// Auto-validate on load
 	useEffect(() => {
-		if (isLoading || !data.licenseKey || isLegacyKey(data.licenseKey)) {
+		if (isLoading || !data.licenseKey) {
 			return;
 		}
 
@@ -146,7 +145,7 @@ export function useStorage(): UseStorage {
 	}, [isLoading, data.licenseKey, data.validatedAt]);
 
 	const revalidateInternal = async (): Promise<void> => {
-		if (!data.licenseKey || isLegacyKey(data.licenseKey) || validationInProgress.current) {
+		if (!data.licenseKey || validationInProgress.current) {
 			return;
 		}
 
@@ -231,36 +230,7 @@ export function useStorage(): UseStorage {
 			return { success: false, error: 'License key is required' };
 		}
 
-		// Check if it's a legacy key
-		if (isLegacyKey(key)) {
-			// Validate locally
-			if (!isValidLicenseKey(key)) {
-				return { success: false, error: 'Invalid license key' };
-			}
-
-			await chrome.storage.local.set({
-				licenseKey: key.toUpperCase(),
-				instanceId: '',
-				validatedAt: 0,
-				validationStatus: '',
-				activationLimit: 0,
-				activationUsage: 0,
-			});
-
-			setData((prev) => ({
-				...prev,
-				licenseKey: key.toUpperCase(),
-				instanceId: '',
-				validatedAt: 0,
-				validationStatus: '',
-				activationLimit: 0,
-				activationUsage: 0,
-			}));
-
-			return { success: true };
-		}
-
-		// New Lemon Squeezy key - activate via API
+		// Activate via Lemon Squeezy API
 		setIsValidating(true);
 		setValidationError(null);
 
@@ -298,8 +268,8 @@ export function useStorage(): UseStorage {
 	}, []);
 
 	const removeLicenseKey = useCallback(async (): Promise<void> => {
-		// Deactivate if it's a new-format key with an instance ID
-		if (data.licenseKey && data.instanceId && !isLegacyKey(data.licenseKey)) {
+		// Deactivate license to free up device slot
+		if (data.licenseKey && data.instanceId) {
 			try {
 				await deactivateLicense(data.licenseKey, data.instanceId);
 			} catch (error) {
@@ -338,12 +308,7 @@ export function useStorage(): UseStorage {
 	const isPro = (() => {
 		if (!data.licenseKey) return false;
 
-		// Legacy key: use local validation
-		if (isLegacyKey(data.licenseKey)) {
-			return isValidLicenseKey(data.licenseKey);
-		}
-
-		// New key: check validation status
+		// Check validation status
 		const status = data.validationStatus;
 		if (status === 'active') {
 			return true;

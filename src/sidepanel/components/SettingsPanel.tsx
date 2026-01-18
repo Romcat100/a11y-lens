@@ -1,5 +1,4 @@
 import { useState } from 'preact/hooks';
-import { isLegacyKey } from '@/lib/licenseValidator';
 
 interface SettingsPanelProps {
 	licenseKey: string;
@@ -58,8 +57,7 @@ export function SettingsPanel({
 		await onLicenseKeyRemove();
 	};
 
-	const isLegacy = licenseKey && isLegacyKey(licenseKey);
-	const showActivationCount = isPro && !isLegacy && activationLimit > 0;
+	const showActivationCount = isPro && activationLimit > 0;
 
 	return (
 		<div class="rounded-lg border border-border bg-surface-raised p-4">

@@ -353,7 +353,10 @@ describe('useStorage', () => {
 			store._setStore({
 				_meta_c: 100,
 				_meta_d: '2025-06-01',
-				licenseKey: '2Y5A-0L7B-2L9C-7A5D',
+				licenseKey: '80e15db5-c796-436b-850c-8f9c98a48abe',
+				instanceId: 'test-instance-123',
+				validationStatus: 'active',
+				validatedAt: Date.now(),
 			});
 
 			const { result } = renderHook(() => useStorage());
@@ -406,7 +409,10 @@ describe('useStorage', () => {
 		it('should be true for valid license key', async () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
-				licenseKey: '2Y5A-0L7B-2L9C-7A5D',
+				licenseKey: '80e15db5-c796-436b-850c-8f9c98a48abe',
+				instanceId: 'test-instance-123',
+				validationStatus: 'active',
+				validatedAt: Date.now(),
 			});
 
 			const { result } = renderHook(() => useStorage());
@@ -419,7 +425,10 @@ describe('useStorage', () => {
 		it('should be false for expired license key', async () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
-				licenseKey: '2Y5A-0L7B-0L2C-1A5D', // Expired Jan 2025
+				licenseKey: '80e15db5-c796-436b-850c-8f9c98a48abe',
+				instanceId: 'test-instance-123',
+				validationStatus: 'expired',
+				validatedAt: Date.now() - (8 * 24 * 60 * 60 * 1000), // 8 days ago (past grace period)
 			});
 
 			const { result } = renderHook(() => useStorage());
@@ -450,7 +459,7 @@ describe('useStorage', () => {
 			});
 		});
 
-		it('should update isPro when valid legacy key is set', async () => {
+		it('should update isPro when valid key is set', async () => {
 			const { result } = renderHook(() => useStorage());
 
 			await waitFor(() => {
@@ -459,7 +468,7 @@ describe('useStorage', () => {
 
 			expect(result.current.isPro).toBe(false);
 
-			await result.current.setLicenseKey('2Y5A-0L7B-2L9C-7A5D');
+			await result.current.setLicenseKey('80e15db5-c796-436b-850c-8f9c98a48abe');
 
 			await waitFor(() => {
 				expect(result.current.isPro).toBe(true);
@@ -482,7 +491,10 @@ describe('useStorage', () => {
 		it('should use removeLicenseKey to clear license', async () => {
 			const store = (chrome.storage.local as any);
 			store._setStore({
-				licenseKey: '2Y5A-0L7B-2L9C-7A5D',
+				licenseKey: '80e15db5-c796-436b-850c-8f9c98a48abe',
+				instanceId: 'test-instance-123',
+				validationStatus: 'active',
+				validatedAt: Date.now(),
 			});
 
 			const { result } = renderHook(() => useStorage());
@@ -499,15 +511,21 @@ describe('useStorage', () => {
 			});
 		});
 
-		it('should return error for invalid legacy key', async () => {
+		it('should return error when API rejects license key', async () => {
+			// Mock activateLicense to return an error
+			const { activateLicense } = await import('@/lib/licenseService');
+			vi.mocked(activateLicense).mockResolvedValueOnce({
+				valid: false,
+				error: 'Invalid license key',
+			});
+
 			const { result } = renderHook(() => useStorage());
 
 			await waitFor(() => {
 				expect(result.current.isLoading).toBe(false);
 			});
 
-			// Invalid legacy key format
-			const apiResult = await result.current.setLicenseKey('XXXX-XXXX-XXXX-XXXX');
+			const apiResult = await result.current.setLicenseKey('invalid-key');
 
 			expect(apiResult.success).toBe(false);
 			expect(apiResult.error).toBe('Invalid license key');

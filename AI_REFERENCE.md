@@ -163,7 +163,6 @@ a11y-lens/
 │   │   │   ├── exportToPDF.ts
 │   │   │   └── exportUtils.ts
 │   │   ├── licenseService.ts  # API client for Lemon Squeezy license operations
-│   │   ├── licenseValidator.ts # Legacy license validation (client-side)
 │   │   ├── messages.ts        # Type-safe message definitions
 │   │   └── types.ts           # Shared types (Severity, SEVERITY_CONFIG)
 │   ├── sidepanel/
@@ -197,7 +196,6 @@ a11y-lens/
 ├── .gitignore
 ├── AI_REFERENCE.md            # This file
 ├── CLAUDE.md                  # Code style instructions
-├── generate-license-key.js    # Dev tool for test license keys
 ├── package.json
 ├── README.md
 ├── tsconfig.build.json
@@ -522,10 +520,7 @@ Extension starts
     │
     ├─► No license key → Free tier
     │
-    ├─► Legacy key (XXXX-XXXX-XXXX-XXXX format)
-    │       └─► Local validation via licenseValidator.ts
-    │
-    └─► New key (UUID format from Lemon Squeezy)
+    └─► License key (UUID format from Lemon Squeezy)
             │
             ├─► < 24 hours since validation → Use cached status
             │
@@ -557,14 +552,9 @@ A11y Lens uses Lemon Squeezy for payment processing and license key management.
 └──────────────────┘      └────────────────────────────┘      └───────────────────┘
 ```
 
-### Key Formats
+### Key Format
 
-Two formats are supported for backwards compatibility:
-
-| Format | Pattern | Source |
-|--------|---------|--------|
-| Legacy | `XXXX-XXXX-XXXX-XXXX` | Client-side validation |
-| Lemon Squeezy | `XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX` (UUID) | Server-side validation |
+License keys are UUID format from Lemon Squeezy: `XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX` (server-side validation).
 
 ### API Endpoints (Cloudflare Workers)
 
@@ -639,18 +629,6 @@ const validation = await validateLicense(licenseKey, instanceId);
 await deactivateLicense(licenseKey, instanceId);
 ```
 
-### Legacy Key Detection
-
-```typescript
-// From src/lib/licenseValidator.ts
-export function isLegacyKey(key: string): boolean {
-  const legacyPattern = /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/i;
-  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  if (uuidPattern.test(key)) return false;
-  return legacyPattern.test(key);
-}
-```
-
 ### Activation Limits
 
 - **Limit**: 3 devices per license
@@ -672,15 +650,6 @@ LEMONSQUEEZY_API_KEY      # Lemon Squeezy API key
 LEMONSQUEEZY_STORE_ID     # Store ID (264317)
 LEMONSQUEEZY_PRODUCT_ID   # Product ID (773918)
 LEMONSQUEEZY_WEBHOOK_SECRET # Webhook signing secret
-```
-
-### Generating Legacy Test Keys
-
-Legacy keys (for backwards compatibility testing):
-
-```bash
-node generate-license-key.js 2025 12 31      # Single key
-node generate-license-key.js 2025 12 31 5    # 5 keys
 ```
 
 ### Webhooks
@@ -1233,7 +1202,6 @@ Hooks             → src/sidepanel/hooks/
 Message Types     → src/lib/messages.ts
 Severity Types    → src/lib/types.ts
 License API       → src/lib/licenseService.ts
-Legacy License    → src/lib/licenseValidator.ts
 Export Logic      → src/lib/export/
 Content Script    → src/content/content-script.ts
 Service Worker    → src/background/service-worker.ts
@@ -1252,7 +1220,6 @@ npm run build        # Build extension
 npm run dev          # Watch mode
 npm test             # Run tests
 npm run icons        # Generate icons
-node generate-license-key.js 2025 12 31  # Legacy test license
 
 # Backend API (from api/ directory)
 npm run dev          # Local development
