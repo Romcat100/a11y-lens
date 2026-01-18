@@ -229,4 +229,118 @@ describe('ResultsPanel', () => {
 		// ExportButton should be rendered with the wcagLevel prop
 		expect(screen.getByRole('button', { name: /export report/i })).toBeInTheDocument();
 	});
+
+	describe('severity filtering', () => {
+		it('should show "Showing X of Y" when filters are active', () => {
+			// Only enable critical (1 issue, 2 elements)
+			const partialSeverities = new Set<Severity>(['critical']);
+
+			render(
+				<ResultsPanel
+					results={mockResults}
+					onHighlight={vi.fn()}
+					wcagLevel="wcag21aa"
+					enabledSeverities={partialSeverities}
+					onToggleSeverity={defaultOnToggleSeverity}
+				/>
+			);
+
+			// Should show "Showing 1 of 3 issues" in the summary
+			// Use a more specific selector to find the summary text
+			expect(screen.getByText(/1 of 3 issue/i)).toBeInTheDocument();
+		});
+
+		it('should show filtered element count when filters are active', () => {
+			// Only enable critical (1 issue, 2 elements)
+			const partialSeverities = new Set<Severity>(['critical']);
+
+			render(
+				<ResultsPanel
+					results={mockResults}
+					onHighlight={vi.fn()}
+					wcagLevel="wcag21aa"
+					enabledSeverities={partialSeverities}
+					onToggleSeverity={defaultOnToggleSeverity}
+				/>
+			);
+
+			// Should show "affecting 2 elements" in the summary
+			const summaryText = screen.getByText(/affecting/i).textContent;
+			expect(summaryText).toContain('2 elements');
+		});
+
+		it('should show singular "element" when filtered to one element', () => {
+			// Only enable serious (1 issue, 1 element)
+			const partialSeverities = new Set<Severity>(['serious']);
+
+			render(
+				<ResultsPanel
+					results={mockResults}
+					onHighlight={vi.fn()}
+					wcagLevel="wcag21aa"
+					enabledSeverities={partialSeverities}
+					onToggleSeverity={defaultOnToggleSeverity}
+				/>
+			);
+
+			// Should show "affecting 1 element" in the summary
+			const summaryText = screen.getByText(/affecting/i).textContent;
+			expect(summaryText).toContain('1 element');
+			expect(summaryText).not.toContain('1 elements');
+		});
+
+		it('should hide severity groups when their severity is disabled', () => {
+			// Only enable critical
+			const partialSeverities = new Set<Severity>(['critical']);
+
+			render(
+				<ResultsPanel
+					results={mockResults}
+					onHighlight={vi.fn()}
+					wcagLevel="wcag21aa"
+					enabledSeverities={partialSeverities}
+					onToggleSeverity={defaultOnToggleSeverity}
+				/>
+			);
+
+			// Critical should still appear (once in chip, once in group)
+			expect(screen.getAllByText('Critical')).toHaveLength(2);
+
+			// Serious and Moderate should only appear in chips (disabled), not in groups
+			expect(screen.getAllByText('Serious')).toHaveLength(1);
+			expect(screen.getAllByText('Moderate')).toHaveLength(1);
+		});
+
+		it('should show empty state when all issues are filtered out', () => {
+			// Enable only minor (which has no violations in mockResults)
+			const noMatchingSeverities = new Set<Severity>(['minor']);
+
+			render(
+				<ResultsPanel
+					results={mockResults}
+					onHighlight={vi.fn()}
+					wcagLevel="wcag21aa"
+					enabledSeverities={noMatchingSeverities}
+					onToggleSeverity={defaultOnToggleSeverity}
+				/>
+			);
+
+			expect(screen.getByText('All issues are hidden by filters.')).toBeInTheDocument();
+			expect(screen.getByText('Click a filter chip above to show issues.')).toBeInTheDocument();
+		});
+
+		it('should not show empty state when there are visible issues', () => {
+			render(
+				<ResultsPanel
+					results={mockResults}
+					onHighlight={vi.fn()}
+					wcagLevel="wcag21aa"
+					enabledSeverities={defaultEnabledSeverities}
+					onToggleSeverity={defaultOnToggleSeverity}
+				/>
+			);
+
+			expect(screen.queryByText('All issues are hidden by filters.')).not.toBeInTheDocument();
+		});
+	});
 });

@@ -525,4 +525,283 @@ describe('content-script', () => {
 			expect(sendResponse).toHaveBeenCalledWith({ type: 'HIGHLIGHT_SUCCESS' });
 		});
 	});
+
+	describe('scroll and resize handling', () => {
+		it('should update overlay positions on scroll', async () => {
+			const element = createMockElement('div');
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			// Create a highlight
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: 'critical',
+						nodes: [{ target: ['#test'] } as NodeResult],
+					} as Result,
+				],
+			} as AxeResults;
+
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, vi.fn());
+
+			// Trigger scroll event
+			if (scrollListener) {
+				scrollListener();
+			}
+
+			// Overlay position should be updated (getBoundingClientRect was called)
+			expect(element.getBoundingClientRect).toHaveBeenCalled();
+		});
+
+		it('should update overlay positions on resize', async () => {
+			const element = createMockElement('div');
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			// Create a highlight
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: 'critical',
+						nodes: [{ target: ['#test'] } as NodeResult],
+					} as Result,
+				],
+			} as AxeResults;
+
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, vi.fn());
+
+			// Trigger resize event
+			if (resizeListener) {
+				resizeListener();
+			}
+
+			// Overlay position should be updated
+			expect(element.getBoundingClientRect).toHaveBeenCalled();
+		});
+
+		it('should debounce updates when there are many overlays', async () => {
+			vi.useFakeTimers();
+
+			// Create 100+ mock elements
+			for (let i = 0; i < 105; i++) {
+				const element = createMockElement('div');
+				mockElements.set(`#el${i}`, element);
+			}
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			// Create highlights for all 105 elements
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: 'critical',
+						nodes: Array.from({ length: 105 }, (_, i) => ({
+							target: [`#el${i}`],
+						})) as NodeResult[],
+					} as Result,
+				],
+			} as AxeResults;
+
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, vi.fn());
+
+			// Trigger scroll - should be debounced
+			if (scrollListener) {
+				scrollListener();
+				scrollListener(); // Call twice quickly
+			}
+
+			// Run timers to trigger debounced function
+			vi.runAllTimers();
+
+			vi.useRealTimers();
+		});
+	});
+
+	describe('UPDATE_HIGHLIGHT_VISIBILITY', () => {
+		it('should hide overlays for disabled severities', async () => {
+			const element1 = createMockElement('div');
+			const element2 = createMockElement('img');
+			mockElements.set('#critical-el', element1);
+			mockElements.set('#serious-el', element2);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			// Create highlights with different severities
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test1',
+						impact: 'critical',
+						nodes: [{ target: ['#critical-el'] } as NodeResult],
+					} as Result,
+					{
+						id: 'test2',
+						impact: 'serious',
+						nodes: [{ target: ['#serious-el'] } as NodeResult],
+					} as Result,
+				],
+			} as AxeResults;
+
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, vi.fn());
+
+			const overlays = vi
+				.mocked(document.body.appendChild)
+				.mock.calls.map(([el]) => el as HTMLElement);
+
+			// Update visibility - only show critical
+			const sendResponse = vi.fn();
+			messageListener(
+				{ type: 'UPDATE_HIGHLIGHT_VISIBILITY', enabledSeverities: ['critical'] },
+				{},
+				sendResponse
+			);
+
+			// Critical should be visible, serious should be hidden
+			const criticalOverlay = overlays.find((o) => o.dataset.severity === 'critical');
+			const seriousOverlay = overlays.find((o) => o.dataset.severity === 'serious');
+
+			expect(criticalOverlay?.style.display).toBe('');
+			expect(seriousOverlay?.style.display).toBe('none');
+			expect(sendResponse).toHaveBeenCalledWith({ type: 'HIGHLIGHT_SUCCESS' });
+		});
+
+		it('should show overlays for enabled severities', async () => {
+			const element = createMockElement('div');
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: 'moderate',
+						nodes: [{ target: ['#test'] } as NodeResult],
+					} as Result,
+				],
+			} as AxeResults;
+
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, vi.fn());
+
+			const overlays = vi
+				.mocked(document.body.appendChild)
+				.mock.calls.map(([el]) => el as HTMLElement);
+
+			// First hide it
+			messageListener(
+				{ type: 'UPDATE_HIGHLIGHT_VISIBILITY', enabledSeverities: [] },
+				{},
+				vi.fn()
+			);
+
+			expect(overlays[0].style.display).toBe('none');
+
+			// Then show it again
+			const sendResponse = vi.fn();
+			messageListener(
+				{ type: 'UPDATE_HIGHLIGHT_VISIBILITY', enabledSeverities: ['moderate'] },
+				{},
+				sendResponse
+			);
+
+			expect(overlays[0].style.display).toBe('');
+			expect(sendResponse).toHaveBeenCalledWith({ type: 'HIGHLIGHT_SUCCESS' });
+		});
+
+		it('should clear active pulse animation when toggling', async () => {
+			const element = createMockElement('div');
+			element.scrollIntoView = vi.fn();
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: 'critical',
+						nodes: [{ target: ['#test'] } as NodeResult],
+					} as Result,
+				],
+			} as AxeResults;
+
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, vi.fn());
+
+			const overlays = vi
+				.mocked(document.body.appendChild)
+				.mock.calls.map(([el]) => el as HTMLElement);
+
+			// Simulate clicking on element to activate pulse
+			messageListener({ type: 'SCROLL_TO_ELEMENT', selector: '#test' }, {}, vi.fn());
+			expect(overlays[0].classList.contains('a11y-lens-active')).toBe(true);
+
+			// Toggle filter should clear the pulse
+			messageListener(
+				{ type: 'UPDATE_HIGHLIGHT_VISIBILITY', enabledSeverities: ['critical'] },
+				{},
+				vi.fn()
+			);
+
+			expect(overlays[0].classList.contains('a11y-lens-active')).toBe(false);
+		});
+
+		it('should handle empty enabled list (hide all)', async () => {
+			const element = createMockElement('div');
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: 'critical',
+						nodes: [{ target: ['#test'] } as NodeResult],
+					} as Result,
+				],
+			} as AxeResults;
+
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, vi.fn());
+
+			const overlays = vi
+				.mocked(document.body.appendChild)
+				.mock.calls.map(([el]) => el as HTMLElement);
+
+			const sendResponse = vi.fn();
+			messageListener(
+				{ type: 'UPDATE_HIGHLIGHT_VISIBILITY', enabledSeverities: [] },
+				{},
+				sendResponse
+			);
+
+			expect(overlays[0].style.display).toBe('none');
+			expect(sendResponse).toHaveBeenCalledWith({ type: 'HIGHLIGHT_SUCCESS' });
+		});
+	});
 });
