@@ -1,4 +1,5 @@
 import type {AxeResults} from 'axe-core';
+import type {BrandingOptions} from './exportUtils';
 import {
 	buildMetadata,
 	downloadFile,
@@ -11,8 +12,13 @@ import {
 /**
  * Generate and download HTML report
  */
-export function exportToHTML(results: AxeResults, wcagLevel: string, pageTitle: string): void {
-	const metadata = buildMetadata(results, wcagLevel, pageTitle);
+export function exportToHTML(
+	results: AxeResults,
+	wcagLevel: string,
+	pageTitle: string,
+	branding?: BrandingOptions
+): void {
+	const metadata = buildMetadata(results, wcagLevel, pageTitle, branding);
 	const grouped = groupViolationsBySeverity(results.violations || []);
 	const html = generateHTMLReport(metadata, grouped);
 	const filename = generateFilename(metadata.scannedUrl, metadata.scanDate, 'html');
@@ -40,7 +46,7 @@ function generateHTMLReport(
 		${getHeader(metadata)}
 		${getSummary(metadata)}
 		${getViolations(grouped)}
-		${getFooter(metadata)}
+		${getFooter()}
 	</div>
 </body>
 </html>`;
@@ -92,8 +98,8 @@ function getStyles(): string {
 		.header-brand {
 			display: flex;
 			align-items: center;
-			gap: 0.75rem;
-			margin-bottom: 0.5rem;
+			gap: 1.25rem;
+			margin-bottom: 0.75rem;
 		}
 
 		.logo {
@@ -104,10 +110,43 @@ function getStyles(): string {
 			display: flex;
 			align-items: center;
 			justify-content: center;
+			flex-shrink: 0;
 		}
 
 		.logo svg {
 			color: white;
+		}
+
+		.logo-container {
+			width: 48px;
+			height: 48px;
+			display: flex;
+			align-items: center;
+			justify-content: flex-start;
+			flex-shrink: 0;
+		}
+
+
+		.custom-logo {
+			max-width: 180px;
+			max-height: 48px;
+			width: auto;
+			height: auto;
+			object-fit: contain;
+		}
+
+		.brand-info {
+			display: flex;
+			flex-direction: column;
+			gap: 0.125rem;
+		}
+
+		.company-name {
+			font-size: 0.75rem;
+			font-weight: 600;
+			color: #6b7280;
+			text-transform: uppercase;
+			letter-spacing: 0.05em;
 		}
 
 		.header h1 {
@@ -116,11 +155,14 @@ function getStyles(): string {
 			color: #111827;
 		}
 
+		.brand-info h1 {
+			font-size: 1.25rem;
+		}
+
 		.page-title {
 			font-size: 1.125rem;
 			font-weight: 600;
 			color: #374151;
-			margin-left: 2.75rem;
 		}
 
 		.header-url {
@@ -140,8 +182,13 @@ function getStyles(): string {
 
 		.header-url .url-value {
 			font-size: 0.875rem;
-			color: #1f2937;
+			color: #4338CA;
 			word-break: break-all;
+			text-decoration: none;
+		}
+
+		.header-url .url-value:hover {
+			text-decoration: underline;
 		}
 
 		.header-meta {
@@ -325,7 +372,7 @@ function getStyles(): string {
 		}
 
 		.learn-more a {
-			color: #667eea;
+			color: #4338CA;
 			text-decoration: none;
 			font-size: 0.875rem;
 			font-weight: 500;
@@ -344,8 +391,14 @@ function getStyles(): string {
 			font-size: 0.875rem;
 		}
 
-		.footer strong {
-			color: #667eea;
+		.footer a {
+			color: #4338CA;
+			text-decoration: none;
+			font-weight: 600;
+		}
+
+		.footer a:hover {
+			text-decoration: underline;
 		}
 
 		@media print {
@@ -369,24 +422,40 @@ function getStyles(): string {
  * Generate header section
  */
 function getHeader(metadata: ReturnType<typeof buildMetadata>): string {
+	const accentColor = metadata.primaryColor || 'oklch(50% .13 240)';
+	const hasCustomBranding = metadata.logoDataUrl || metadata.companyName;
+
+	// Custom logo or default A11y Lens logo
+	const logoHtml = metadata.logoDataUrl
+		? `<img src="${metadata.logoDataUrl}" alt="${metadata.companyName ? escapeHtml(metadata.companyName) + ' logo' : 'Company logo'}" class="custom-logo" />`
+		: `<div class="logo">
+				<svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+					<circle cx="10" cy="10" r="6" stroke="currentColor" stroke-width="1.2" fill="none" />
+					<rect x="13.5" y="15.5" width="8" height="1.8" rx="0.6" fill="currentColor" transform="rotate(45 16.5 16.5)" />
+					<polyline points="7,10 9,12.5 13,8" stroke="currentColor" stroke-width="1.4" fill="none" />
+				</svg>
+			</div>`;
+
+	// Title: company name + report title, or just report title
+	const titleHtml = hasCustomBranding
+		? `<div class="brand-info">
+				${metadata.companyName ? `<div class="company-name">${escapeHtml(metadata.companyName)}</div>` : ''}
+				<h1>${escapeHtml(metadata.reportTitle)}</h1>
+			</div>`
+		: `<h1>A11y Lens</h1>`;
+
 	return `<header class="header">
-		<div class="header-accent"></div>
+		<div class="header-accent" style="background: ${accentColor};"></div>
 		<div class="header-main">
 			<div class="header-brand">
-				<div class="logo">
-					<svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-						<circle cx="10" cy="10" r="6" stroke="currentColor" stroke-width="1.2" fill="none" />
-						<rect x="13.5" y="15.5" width="8" height="1.8" rx="0.6" fill="currentColor" transform="rotate(45 16.5 16.5)" />
-						<polyline points="7,10 9,12.5 13,8" stroke="currentColor" stroke-width="1.4" fill="none" />
-					</svg>
-				</div>
-				<h1>A11y Lens</h1>
+				${logoHtml}
+				${titleHtml}
 			</div>
 			<div class="page-title">${escapeHtml(metadata.pageTitle)}</div>
 		</div>
 		<div class="header-url">
 			<span class="metadata-label">Scanned URL</span>
-			<span class="url-value">${escapeHtml(metadata.scannedUrl)}</span>
+			<a href="${escapeHtml(metadata.scannedUrl)}" target="_blank" rel="noopener" class="url-value">${escapeHtml(metadata.scannedUrl)}</a>
 		</div>
 		<div class="header-meta">
 			<span><strong>Scan Date:</strong> ${formatDate(metadata.scanDate)}</span>
@@ -508,9 +577,9 @@ function getViolations(grouped: ReturnType<typeof groupViolationsBySeverity>): s
 /**
  * Generate footer section
  */
-function getFooter(metadata: ReturnType<typeof buildMetadata>): string {
+function getFooter(): string {
 	return `<footer class="footer">
-		Generated by <strong>A11y Lens</strong> v${metadata.extensionVersion} on ${formatDate(metadata.scanDate)}
+		Powered by <a href="https://a11ylens.com" target="_blank" rel="noopener">A11y Lens</a>
 	</footer>`;
 }
 

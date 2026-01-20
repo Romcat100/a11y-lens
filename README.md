@@ -15,7 +15,7 @@ Built with [axe-core](https://github.com/dequelabs/axe-core), the industry-stand
 - **Keyboard Shortcut**: Quick access with `Alt+Shift+A` (customizable)
 - **Iframe Support**: Scans accessibility issues within iframes
 - **Free Tier**: 10 free scans per month for evaluation
-- **Pro Version**: Unlimited scans and exports ($12/month or $99/year)
+- **Pro Version**: Unlimited scans, custom branded reports ($12/month or $99/year)
 
 ## Installation
 
@@ -115,7 +115,7 @@ A11y Lens is built as a Chrome Manifest V3 extension with the following structur
 A11y Lens uses [Lemon Squeezy](https://www.lemonsqueezy.com/) for payment processing and license management:
 
 - Free users get 10 scans per month
-- Pro license keys unlock unlimited scans and exports ($12/month or $99/year)
+- Pro license keys unlock unlimited scans and custom branded reports ($12/month or $99/year)
 - License keys are validated via server-side API (Cloudflare Workers)
 - Each license supports up to 3 device activations
 - 24-hour validation cache with 7-day offline grace period
@@ -147,7 +147,7 @@ This project follows strict TypeScript and code style guidelines:
 - No `any` types
 - All UI must meet WCAG 2.1 AA standards
 
-See `CLAUDE.md` for complete style guide.
+See `CLAUDE.md` for complete style guide and `AI_REFERENCE.md` for architecture context.
 
 ## Contributing
 

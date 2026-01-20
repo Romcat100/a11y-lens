@@ -168,6 +168,7 @@ export function App() {
 						wcagLevel={scannedWcagLevel}
 						enabledSeverities={enabledSeverities}
 						onToggleSeverity={handleToggleSeverity}
+						isPro={isPro}
 					/>
 				)}
 			</div>

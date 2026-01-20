@@ -1,6 +1,6 @@
 # A11y Lens
 
-Chrome extension for accessibility scanning.
+Chrome extension for accessibility scanning. See `AI_REFERENCE.md` for architecture and file locations.
 
 ## Code Style
 

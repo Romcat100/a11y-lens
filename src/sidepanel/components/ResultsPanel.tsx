@@ -12,6 +12,7 @@ interface ResultsPanelProps {
 	wcagLevel: WcagLevel;
 	enabledSeverities: Set<Severity>;
 	onToggleSeverity: (severity: Severity) => void;
+	isPro?: boolean;
 }
 
 export function ResultsPanel({
@@ -20,6 +21,7 @@ export function ResultsPanel({
 	wcagLevel,
 	enabledSeverities,
 	onToggleSeverity,
+	isPro = false,
 }: ResultsPanelProps) {
 	// Group violations by severity
 	const groupedViolations = SEVERITY_ORDER.reduce(
@@ -106,7 +108,12 @@ export function ResultsPanel({
 							</>
 						)}
 					</p>
-					<ExportButton results={filteredResults} wcagLevel={wcagLevel} />
+					<ExportButton
+						results={filteredResults}
+						wcagLevel={wcagLevel}
+						isPro={isPro}
+						enabledSeverities={enabledSeverities}
+					/>
 				</div>
 			</div>
 

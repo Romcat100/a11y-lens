@@ -1,18 +1,23 @@
 import {useState, useRef, useEffect} from 'preact/hooks';
 import type {AxeResults} from 'axe-core';
+import type {Severity} from '@/lib/types';
 import {exportToHTML} from '@/lib/export/exportToHTML';
 import {exportToPDF} from '@/lib/export/exportToPDF';
 import {exportToJSON} from '@/lib/export/exportToJSON';
+import {ExportModal} from './ExportModal';
 
 interface ExportButtonProps {
 	results: AxeResults;
 	wcagLevel: string;
+	isPro?: boolean;
+	enabledSeverities?: Set<Severity>;
 }
 
 type ExportFormat = 'html' | 'pdf' | 'json';
 
-export function ExportButton({results, wcagLevel}: ExportButtonProps) {
+export function ExportButton({results, wcagLevel, isPro = false, enabledSeverities}: ExportButtonProps) {
 	const [isOpen, setIsOpen] = useState(false);
+	const [showModal, setShowModal] = useState(false);
 	const [showSuccess, setShowSuccess] = useState(false);
 	const [pageTitle, setPageTitle] = useState<string>('Unknown Page');
 	const menuRef = useRef<HTMLDivElement>(null);
@@ -79,11 +84,24 @@ export function ExportButton({results, wcagLevel}: ExportButtonProps) {
 		}
 	};
 
+	const handleButtonClick = (): void => {
+		if (isPro) {
+			setShowModal(true);
+		} else {
+			setIsOpen(!isOpen);
+		}
+	};
+
+	const handleExportSuccess = (): void => {
+		setShowSuccess(true);
+		setTimeout(() => setShowSuccess(false), 2000);
+	};
+
 	return (
 		<div class="relative" ref={menuRef}>
 			<button
 				type="button"
-				onClick={() => setIsOpen(!isOpen)}
+				onClick={handleButtonClick}
 				onKeyDown={handleKeyDown}
 				class="flex items-center gap-2 rounded-lg border-2 border-primary-600 bg-white px-4 py-2 font-semibold text-primary-600 transition-all hover:bg-primary-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
 				aria-label="Export report"
@@ -216,6 +234,19 @@ export function ExportButton({results, wcagLevel}: ExportButtonProps) {
 				>
 					Exported successfully!
 				</div>
+			)}
+
+			{/* Pro user export modal */}
+			{isPro && enabledSeverities && (
+				<ExportModal
+					isOpen={showModal}
+					onClose={() => setShowModal(false)}
+					results={results}
+					wcagLevel={wcagLevel}
+					pageTitle={pageTitle}
+					enabledSeverities={enabledSeverities}
+					onExportSuccess={handleExportSuccess}
+				/>
 			)}
 		</div>
 	);

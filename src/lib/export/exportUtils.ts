@@ -1,5 +1,15 @@
 import type {AxeResults, Result} from 'axe-core';
 
+/**
+ * Custom branding options for Pro users
+ */
+export interface BrandingOptions {
+	companyName?: string;
+	logoDataUrl?: string;
+	primaryColor?: string;
+	reportTitle?: string;
+}
+
 export interface ExportMetadata {
 	reportTitle: string;
 	pageTitle: string;
@@ -16,6 +26,10 @@ export interface ExportMetadata {
 		moderate: number;
 		minor: number;
 	};
+	// Branding fields (Pro feature)
+	companyName?: string;
+	logoDataUrl?: string;
+	primaryColor?: string;
 }
 
 export interface GroupedViolations {
@@ -31,7 +45,8 @@ export interface GroupedViolations {
 export function buildMetadata(
 	results: AxeResults,
 	wcagLevel: string,
-	pageTitle: string
+	pageTitle: string,
+	branding?: BrandingOptions
 ): ExportMetadata {
 	const violations = results.violations || [];
 	const totalElements = violations.reduce(
@@ -49,7 +64,7 @@ export function buildMetadata(
 	);
 
 	return {
-		reportTitle: 'Accessibility Scan Report',
+		reportTitle: branding?.reportTitle || 'Accessibility Scan Report',
 		pageTitle,
 		scannedUrl: results.url || 'Unknown URL',
 		scanDate: results.timestamp || new Date().toISOString(),
@@ -59,6 +74,10 @@ export function buildMetadata(
 		totalIssues: violations.length,
 		totalElements,
 		issuesBySeverity,
+		// Branding (Pro feature)
+		companyName: branding?.companyName || undefined,
+		logoDataUrl: branding?.logoDataUrl || undefined,
+		primaryColor: branding?.primaryColor || undefined,
 	};
 }
 
