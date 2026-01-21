@@ -12,11 +12,7 @@ All notable changes to A11y Lens will be documented in this file.
 
 ### Changed
 - Replaced Plus Jakarta Sans with Inter font for better readability
-- Severity filtering in exports is now Pro-only (free users see all violations)
 - Redesigned report header for better layout and branding flexibility
-
-### Removed
-- Header Color customization from export modal (simplified Pro export options)
 
 ## [0.2.0] - 2025-12-29
 
