@@ -150,7 +150,7 @@ describe('ExportModal', () => {
 			const enabledSeverities = new Set(['critical', 'serious'] as Severity[]);
 			render(<ExportModal {...defaultProps} enabledSeverities={enabledSeverities} />);
 
-			expect(screen.getByText('(Critical, Serious)')).toBeInTheDocument();
+			expect(screen.getByText('Critical, Serious')).toBeInTheDocument();
 		});
 	});
 

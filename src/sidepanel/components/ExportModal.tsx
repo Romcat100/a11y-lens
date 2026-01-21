@@ -268,8 +268,8 @@ export function ExportModal({
 										/>
 										<span class="text-sm text-text">
 											Only include filtered severities
-											<span class="ml-1 text-text-secondary">
-												({SEVERITY_ORDER.filter(s => enabledSeverities.has(s)).map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(', ')})
+											<span class="block text-text-secondary">
+												{SEVERITY_ORDER.filter(s => enabledSeverities.has(s)).map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(', ')}
 											</span>
 										</span>
 									</label>
