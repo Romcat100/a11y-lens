@@ -18,9 +18,9 @@ export default mergeConfig(
 					'src/test/**',
 				],
 				thresholds: {
-					statements: 78,
-					branches: 74,
-					functions: 80,
+					statements: 80,
+					branches: 75,
+					functions: 82,
 					lines: 80,
 				},
 			},
