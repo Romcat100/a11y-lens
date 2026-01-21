@@ -10,7 +10,8 @@
 		"test": "vitest",
 		"test:ui": "vitest --ui",
 		"test:coverage": "vitest --coverage",
-		"test:run": "vitest run"
+		"test:run": "vitest run",
+		"release": "node scripts/release.js"
 	},
 	"dependencies": {
 		"axe-core": "^4.10.2",

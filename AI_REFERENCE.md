@@ -139,9 +139,10 @@ All messages defined in `src/lib/messages.ts`. Key types:
 ## Build & Test
 
 ```bash
-npm run build    # TypeScript + Vite build → dist/
-npm test         # Vitest with 85% coverage
-npm run dev      # Watch mode
+npm run build         # TypeScript + Vite build → dist/
+npm test              # Vitest with 80% coverage
+npm run dev           # Watch mode
+npm run release X.Y.Z # Bump version, build, test, tag, zip
 ```
 
 **Important**: Extension loads from `dist/`, not `src/`. Always build after changes.
