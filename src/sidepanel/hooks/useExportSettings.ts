@@ -3,7 +3,6 @@ import { useState, useEffect, useCallback } from 'preact/hooks';
 export interface ExportSettings {
 	companyName: string;
 	logoDataUrl: string;
-	primaryColor: string;
 	reportName: string;
 	lastScannedUrl: string;
 	applySeverityFilters: boolean;
@@ -13,7 +12,6 @@ export interface ExportSettings {
 const STORAGE_KEYS = {
 	companyName: 'export_company_name',
 	logoDataUrl: 'export_logo',
-	primaryColor: 'export_color',
 	reportName: 'export_name',
 	lastScannedUrl: 'export_last_url',
 	applySeverityFilters: 'export_apply_filters',
@@ -23,7 +21,6 @@ const STORAGE_KEYS = {
 const DEFAULT_SETTINGS: ExportSettings = {
 	companyName: '',
 	logoDataUrl: '',
-	primaryColor: '#4F46E5', // Primary-600 in hex
 	reportName: 'Accessibility Scan Report',
 	lastScannedUrl: '',
 	applySeverityFilters: false,
@@ -53,7 +50,6 @@ export function useExportSettings(): UseExportSettings {
 				const result = await chrome.storage.local.get([
 					STORAGE_KEYS.companyName,
 					STORAGE_KEYS.logoDataUrl,
-					STORAGE_KEYS.primaryColor,
 					STORAGE_KEYS.reportName,
 					STORAGE_KEYS.lastScannedUrl,
 					STORAGE_KEYS.applySeverityFilters,
@@ -67,9 +63,6 @@ export function useExportSettings(): UseExportSettings {
 					logoDataUrl: typeof result[STORAGE_KEYS.logoDataUrl] === 'string'
 						? result[STORAGE_KEYS.logoDataUrl]
 						: DEFAULT_SETTINGS.logoDataUrl,
-					primaryColor: typeof result[STORAGE_KEYS.primaryColor] === 'string'
-						? result[STORAGE_KEYS.primaryColor]
-						: DEFAULT_SETTINGS.primaryColor,
 					reportName: typeof result[STORAGE_KEYS.reportName] === 'string'
 						? result[STORAGE_KEYS.reportName]
 						: DEFAULT_SETTINGS.reportName,
@@ -102,9 +95,6 @@ export function useExportSettings(): UseExportSettings {
 			}
 			if (updates.logoDataUrl !== undefined) {
 				storageUpdates[STORAGE_KEYS.logoDataUrl] = updates.logoDataUrl;
-			}
-			if (updates.primaryColor !== undefined) {
-				storageUpdates[STORAGE_KEYS.primaryColor] = updates.primaryColor;
 			}
 			if (updates.reportName !== undefined) {
 				storageUpdates[STORAGE_KEYS.reportName] = updates.reportName;

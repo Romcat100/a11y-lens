@@ -8,7 +8,6 @@ import { exportToPDF } from '@/lib/export/exportToPDF';
 import { exportToJSON } from '@/lib/export/exportToJSON';
 import { useExportSettings } from '../hooks/useExportSettings';
 import { useScreenshotCapture } from '../hooks/useScreenshotCapture';
-import { ColorPicker } from './ColorPicker';
 import { LogoUpload } from './LogoUpload';
 
 interface ExportModalProps {
@@ -120,7 +119,6 @@ export function ExportModal({
 			const branding: BrandingOptions = {
 				companyName: settings.companyName || undefined,
 				logoDataUrl: settings.logoDataUrl || undefined,
-				primaryColor: settings.primaryColor || undefined,
 				reportTitle: settings.reportName || undefined,
 				screenshots,
 			};
@@ -228,14 +226,6 @@ export function ExportModal({
 								logoDataUrl={settings.logoDataUrl}
 								onUpload={uploadLogo}
 								onRemove={removeLogo}
-							/>
-
-							{/* Header Color */}
-							<ColorPicker
-								id="header-color"
-								label="Header Color"
-								value={settings.primaryColor}
-								onChange={(color) => updateSettings({ primaryColor: color })}
 							/>
 
 							{/* Report Title */}

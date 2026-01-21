@@ -7,7 +7,6 @@ import type {ScreenshotMap} from '@/lib/types';
 export interface BrandingOptions {
 	companyName?: string;
 	logoDataUrl?: string;
-	primaryColor?: string;
 	reportTitle?: string;
 	screenshots?: ScreenshotMap;
 }
@@ -31,7 +30,6 @@ export interface ExportMetadata {
 	// Branding fields (Pro feature)
 	companyName?: string;
 	logoDataUrl?: string;
-	primaryColor?: string;
 }
 
 export interface GroupedViolations {
@@ -79,7 +77,6 @@ export function buildMetadata(
 		// Branding (Pro feature)
 		companyName: branding?.companyName || undefined,
 		logoDataUrl: branding?.logoDataUrl || undefined,
-		primaryColor: branding?.primaryColor || undefined,
 	};
 }
 

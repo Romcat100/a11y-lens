@@ -454,7 +454,7 @@ function getPrintStyles(): string {
  * Generate header section
  */
 function getHeader(metadata: ReturnType<typeof buildMetadata>): string {
-	const accentColor = metadata.primaryColor || 'oklch(50% .13 240)';
+	const accentColor = 'oklch(50% .13 240)';
 	const hasCustomBranding = metadata.logoDataUrl || metadata.companyName;
 
 	// Custom logo or default A11y Lens logo

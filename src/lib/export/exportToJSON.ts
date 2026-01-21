@@ -29,9 +29,6 @@ export function exportToJSON(
 	if (metadata.companyName) {
 		metadataObj.companyName = metadata.companyName;
 	}
-	if (metadata.primaryColor) {
-		metadataObj.primaryColor = metadata.primaryColor;
-	}
 
 	// Add screenshots to violation nodes if available
 	const violationsWithScreenshots = results.violations.map((violation) => {

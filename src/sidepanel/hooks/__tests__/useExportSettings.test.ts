@@ -36,7 +36,6 @@ describe('useExportSettings', () => {
 			expect(result.current.settings).toEqual({
 				companyName: '',
 				logoDataUrl: '',
-				primaryColor: '#4F46E5',
 				reportName: 'Accessibility Scan Report',
 				lastScannedUrl: '',
 				applySeverityFilters: false,
@@ -48,7 +47,6 @@ describe('useExportSettings', () => {
 			mockStorage = {
 				export_company_name: 'Test Company',
 				export_logo: 'data:image/png;base64,abc123',
-				export_color: '#FF0000',
 				export_name: 'Custom Report',
 				export_last_url: 'https://example.com',
 				export_apply_filters: true,
@@ -63,7 +61,6 @@ describe('useExportSettings', () => {
 			expect(result.current.settings).toEqual({
 				companyName: 'Test Company',
 				logoDataUrl: 'data:image/png;base64,abc123',
-				primaryColor: '#FF0000',
 				reportName: 'Custom Report',
 				lastScannedUrl: 'https://example.com',
 				applySeverityFilters: true,
@@ -130,13 +127,11 @@ describe('useExportSettings', () => {
 			await act(async () => {
 				await result.current.updateSettings({
 					companyName: 'Test Co',
-					primaryColor: '#00FF00',
 					applySeverityFilters: true,
 				});
 			});
 
 			expect(result.current.settings.companyName).toBe('Test Co');
-			expect(result.current.settings.primaryColor).toBe('#00FF00');
 			expect(result.current.settings.applySeverityFilters).toBe(true);
 		});
 

@@ -28,7 +28,6 @@ vi.mock('../../hooks/useExportSettings', () => ({
 		settings: {
 			companyName: '',
 			logoDataUrl: '',
-			primaryColor: '#4F46E5',
 			reportName: 'Accessibility Scan Report',
 			lastScannedUrl: '',
 			applySeverityFilters: false,
@@ -117,12 +116,6 @@ describe('ExportModal', () => {
 			render(<ExportModal {...defaultProps} />);
 
 			expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
-		});
-
-		it('should render color picker', () => {
-			render(<ExportModal {...defaultProps} />);
-
-			expect(screen.getByText('Header Color')).toBeInTheDocument();
 		});
 
 		it('should render logo upload', () => {
@@ -349,19 +342,6 @@ describe('ExportModal', () => {
 		});
 	});
 
-	describe('color picker interaction', () => {
-		it('should update primary color when color picker changes', () => {
-			render(<ExportModal {...defaultProps} />);
-
-			// Find the color input by its aria-label
-			const colorInput = screen.getByLabelText('Header Color color picker') as HTMLInputElement;
-			colorInput.value = '#ff0000';
-			fireEvent.input(colorInput);
-
-			expect(mockUpdateSettings).toHaveBeenCalledWith({ primaryColor: '#ff0000' });
-		});
-	});
-
 	describe('focus trap', () => {
 		it('should trap focus with Tab key', () => {
 			render(<ExportModal {...defaultProps} />);
@@ -401,7 +381,6 @@ describe('ExportModal', () => {
 					settings: {
 						companyName: '',
 						logoDataUrl: '',
-						primaryColor: '#4F46E5',
 						reportName: 'Test Report',
 						lastScannedUrl: '',
 						applySeverityFilters: true,
