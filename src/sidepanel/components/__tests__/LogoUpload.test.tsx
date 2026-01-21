@@ -29,7 +29,7 @@ describe('LogoUpload', () => {
 		it('should render file format hint', () => {
 			render(<LogoUpload {...defaultProps} />);
 
-			expect(screen.getByText('PNG or SVG, max 200KB')).toBeInTheDocument();
+			expect(screen.getByText('PNG or SVG, max 250KB')).toBeInTheDocument();
 		});
 
 		it('should render placeholder icon when no logo', () => {

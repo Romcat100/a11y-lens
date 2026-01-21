@@ -28,7 +28,7 @@ const DEFAULT_SETTINGS: ExportSettings = {
 };
 
 const DEFAULT_REPORT_NAME = 'Accessibility Scan Report';
-const MAX_LOGO_SIZE = 200 * 1024; // 200KB
+const MAX_LOGO_SIZE = 250 * 1024; // 250KB
 
 export interface UseExportSettings {
 	settings: ExportSettings;
@@ -147,7 +147,7 @@ export function useExportSettings(): UseExportSettings {
 
 		// Validate file size
 		if (file.size > MAX_LOGO_SIZE) {
-			return { success: false, error: 'Logo must be under 200KB' };
+			return { success: false, error: 'Logo must be under 250KB' };
 		}
 
 		return new Promise((resolve) => {

@@ -232,15 +232,15 @@ describe('useExportSettings', () => {
 			expect(uploadResult!.error).toBe('Please upload a PNG or SVG file');
 		});
 
-		it('should reject files over 200KB', async () => {
+		it('should reject files over 250KB', async () => {
 			const { result } = renderHook(() => useExportSettings());
 
 			await waitFor(() => {
 				expect(result.current.isLoading).toBe(false);
 			});
 
-			// Create a file larger than 200KB
-			const largeContent = 'x'.repeat(201 * 1024);
+			// Create a file larger than 250KB
+			const largeContent = 'x'.repeat(251 * 1024);
 			const largeFile = new File([largeContent], 'large.png', { type: 'image/png' });
 
 			let uploadResult: { success: boolean; error?: string };
@@ -249,7 +249,7 @@ describe('useExportSettings', () => {
 			});
 
 			expect(uploadResult!.success).toBe(false);
-			expect(uploadResult!.error).toBe('Logo must be under 200KB');
+			expect(uploadResult!.error).toBe('Logo must be under 250KB');
 		});
 
 		it('should accept valid PNG files', async () => {

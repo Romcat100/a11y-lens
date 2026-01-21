@@ -92,7 +92,7 @@ export function LogoUpload({ logoDataUrl, onUpload, onRemove }: LogoUploadProps)
 				</div>
 			</div>
 			<p class="text-xs text-text-tertiary">
-				PNG or SVG, max 200KB
+				PNG or SVG, max 250KB
 			</p>
 		</div>
 	);
