@@ -127,21 +127,28 @@ describe('ExportModal', () => {
 
 	describe('severity filter option', () => {
 		it('should not show severity filter when all severities enabled', () => {
-			render(<ExportModal {...defaultProps} />);
+			render(<ExportModal {...defaultProps} isPro={true} />);
 
 			expect(screen.queryByText('Only include filtered severities')).not.toBeInTheDocument();
 		});
 
-		it('should show severity filter when not all severities enabled', () => {
+		it('should show severity filter for Pro users when not all severities enabled', () => {
 			const enabledSeverities = new Set(['critical', 'serious'] as Severity[]);
-			render(<ExportModal {...defaultProps} enabledSeverities={enabledSeverities} />);
+			render(<ExportModal {...defaultProps} enabledSeverities={enabledSeverities} isPro={true} />);
 
 			expect(screen.getByText('Only include filtered severities')).toBeInTheDocument();
 		});
 
-		it('should show selected severities in filter option', () => {
+		it('should NOT show severity filter for free users even when not all severities enabled', () => {
 			const enabledSeverities = new Set(['critical', 'serious'] as Severity[]);
-			render(<ExportModal {...defaultProps} enabledSeverities={enabledSeverities} />);
+			render(<ExportModal {...defaultProps} enabledSeverities={enabledSeverities} isPro={false} />);
+
+			expect(screen.queryByText('Only include filtered severities')).not.toBeInTheDocument();
+		});
+
+		it('should show selected severities in filter option for Pro users', () => {
+			const enabledSeverities = new Set(['critical', 'serious'] as Severity[]);
+			render(<ExportModal {...defaultProps} enabledSeverities={enabledSeverities} isPro={true} />);
 
 			expect(screen.getByText('Critical, Serious')).toBeInTheDocument();
 		});
@@ -291,9 +298,9 @@ describe('ExportModal', () => {
 	});
 
 	describe('severity filter checkbox', () => {
-		it('should update applySeverityFilters when checkbox changes', () => {
+		it('should update applySeverityFilters when checkbox changes (Pro user)', () => {
 			const enabledSeverities = new Set(['critical', 'serious'] as Severity[]);
-			render(<ExportModal {...defaultProps} enabledSeverities={enabledSeverities} />);
+			render(<ExportModal {...defaultProps} enabledSeverities={enabledSeverities} isPro={true} />);
 
 			// Get all checkboxes and find the severity filter one (first checkbox when filters are active)
 			const checkboxes = screen.getAllByRole('checkbox');
@@ -374,7 +381,7 @@ describe('ExportModal', () => {
 	});
 
 	describe('severity filtering in export', () => {
-		it('should filter results when applySeverityFilters is enabled', async () => {
+		it('should filter results when applySeverityFilters is enabled for Pro users', async () => {
 			// Create a mock that has applySeverityFilters enabled
 			vi.doMock('../../hooks/useExportSettings', () => ({
 				useExportSettings: () => ({
@@ -396,7 +403,7 @@ describe('ExportModal', () => {
 			const { exportToHTML } = await import('@/lib/export/exportToHTML');
 			const enabledSeverities = new Set(['critical'] as Severity[]);
 
-			render(<ExportModal {...defaultProps} enabledSeverities={enabledSeverities} />);
+			render(<ExportModal {...defaultProps} enabledSeverities={enabledSeverities} isPro={true} />);
 
 			fireEvent.click(screen.getByRole('button', { name: 'HTML' }));
 

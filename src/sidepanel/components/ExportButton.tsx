@@ -10,7 +10,7 @@ interface ExportButtonProps {
 	results: AxeResults;
 	wcagLevel: string;
 	isPro?: boolean;
-	enabledSeverities?: Set<Severity>;
+	enabledSeverities: Set<Severity>;
 }
 
 type ExportFormat = 'html' | 'pdf' | 'json';
@@ -237,7 +237,7 @@ export function ExportButton({results, wcagLevel, isPro = false, enabledSeveriti
 			)}
 
 			{/* Pro user export modal */}
-			{isPro && enabledSeverities && (
+			{isPro && (
 				<ExportModal
 					isOpen={showModal}
 					onClose={() => setShowModal(false)}
@@ -246,6 +246,7 @@ export function ExportButton({results, wcagLevel, isPro = false, enabledSeveriti
 					pageTitle={pageTitle}
 					enabledSeverities={enabledSeverities}
 					onExportSuccess={handleExportSuccess}
+					isPro={isPro}
 				/>
 			)}
 		</div>

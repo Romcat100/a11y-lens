@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@/test/utils/testUtils';
 import userEvent from '@testing-library/user-event';
 import type { AxeResults } from 'axe-core';
+import type { Severity } from '@/lib/types';
 import { ExportButton } from '../ExportButton';
 import * as exportToHTML from '@/lib/export/exportToHTML';
 import * as exportToPDF from '@/lib/export/exportToPDF';
@@ -18,6 +19,8 @@ describe('ExportButton', () => {
 		violations: [],
 	} as AxeResults;
 
+	const defaultSeverities = new Set(['critical', 'serious', 'moderate', 'minor'] as Severity[]);
+
 	beforeEach(() => {
 		vi.clearAllMocks();
 
@@ -28,13 +31,13 @@ describe('ExportButton', () => {
 	});
 
 	it('should render export button', () => {
-		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" />);
+		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" enabledSeverities={defaultSeverities} />);
 
 		expect(screen.getByRole('button', { name: /export report/i })).toBeInTheDocument();
 	});
 
 	it('should have correct ARIA attributes', () => {
-		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" />);
+		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" enabledSeverities={defaultSeverities} />);
 
 		const button = screen.getByRole('button', { name: /export report/i });
 		expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -42,7 +45,7 @@ describe('ExportButton', () => {
 	});
 
 	it('should open dropdown menu when clicked', async () => {
-		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" />);
+		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" enabledSeverities={defaultSeverities} />);
 
 		const button = screen.getByRole('button', { name: /export report/i });
 		await userEvent.click(button);
@@ -52,7 +55,7 @@ describe('ExportButton', () => {
 	});
 
 	it('should render all export format options', async () => {
-		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" />);
+		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" enabledSeverities={defaultSeverities} />);
 
 		await userEvent.click(screen.getByRole('button', { name: /export report/i }));
 
@@ -62,7 +65,7 @@ describe('ExportButton', () => {
 	});
 
 	it('should close dropdown when clicked again', async () => {
-		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" />);
+		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" enabledSeverities={defaultSeverities} />);
 
 		const button = screen.getByRole('button', { name: /export report/i });
 
@@ -78,7 +81,7 @@ describe('ExportButton', () => {
 
 	it('should call exportToHTML when HTML option is clicked', async () => {
 		const exportToHTMLSpy = vi.spyOn(exportToHTML, 'exportToHTML');
-		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" />);
+		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" enabledSeverities={defaultSeverities} />);
 
 		await userEvent.click(screen.getByRole('button', { name: /export report/i }));
 
@@ -91,7 +94,7 @@ describe('ExportButton', () => {
 
 	it('should call exportToPDF when PDF option is clicked', async () => {
 		const exportToPDFSpy = vi.spyOn(exportToPDF, 'exportToPDF');
-		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" />);
+		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" enabledSeverities={defaultSeverities} />);
 
 		await userEvent.click(screen.getByRole('button', { name: /export report/i }));
 
@@ -104,7 +107,7 @@ describe('ExportButton', () => {
 
 	it('should call exportToJSON when JSON option is clicked', async () => {
 		const exportToJSONSpy = vi.spyOn(exportToJSON, 'exportToJSON');
-		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" />);
+		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" enabledSeverities={defaultSeverities} />);
 
 		await userEvent.click(screen.getByRole('button', { name: /export report/i }));
 
@@ -116,7 +119,7 @@ describe('ExportButton', () => {
 	});
 
 	it('should close menu after exporting', async () => {
-		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" />);
+		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" enabledSeverities={defaultSeverities} />);
 
 		const button = screen.getByRole('button', { name: /export report/i });
 		await userEvent.click(button);
@@ -129,7 +132,7 @@ describe('ExportButton', () => {
 	});
 
 	it('should show success message after exporting', async () => {
-		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" />);
+		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" enabledSeverities={defaultSeverities} />);
 
 		await userEvent.click(screen.getByRole('button', { name: /export report/i }));
 
@@ -144,7 +147,7 @@ describe('ExportButton', () => {
 		render(
 			<div>
 				<div data-testid="outside">Outside</div>
-				<ExportButton results={mockResults} wcagLevel="wcag21aa" />
+				<ExportButton results={mockResults} wcagLevel="wcag21aa" enabledSeverities={defaultSeverities} />
 			</div>
 		);
 
@@ -161,7 +164,7 @@ describe('ExportButton', () => {
 	});
 
 	it('should close menu when Escape key is pressed', async () => {
-		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" />);
+		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" enabledSeverities={defaultSeverities} />);
 
 		const button = screen.getByRole('button', { name: /export report/i });
 
@@ -182,7 +185,7 @@ describe('ExportButton', () => {
 			throw new Error('Export failed');
 		});
 
-		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" />);
+		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" enabledSeverities={defaultSeverities} />);
 
 		await userEvent.click(screen.getByRole('button', { name: /export report/i }));
 
@@ -198,7 +201,7 @@ describe('ExportButton', () => {
 	});
 
 	it('should fetch page title on mount', async () => {
-		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" />);
+		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" enabledSeverities={defaultSeverities} />);
 
 		await waitFor(() => {
 			expect(chrome.tabs.query).toHaveBeenCalledWith({
@@ -213,7 +216,7 @@ describe('ExportButton', () => {
 		vi.mocked(chrome.tabs.query).mockRejectedValueOnce(new Error('Failed to query tabs'));
 		const exportToHTMLSpy = vi.spyOn(exportToHTML, 'exportToHTML');
 
-		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" />);
+		render(<ExportButton results={mockResults} wcagLevel="wcag21aa" enabledSeverities={defaultSeverities} />);
 
 		await userEvent.click(screen.getByRole('button', { name: /export report/i }));
 

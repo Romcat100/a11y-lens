@@ -18,6 +18,7 @@ interface ExportModalProps {
 	pageTitle: string;
 	enabledSeverities: Set<Severity>;
 	onExportSuccess: () => void;
+	isPro?: boolean;
 }
 
 type ExportFormat = 'html' | 'pdf' | 'json';
@@ -30,6 +31,7 @@ export function ExportModal({
 	pageTitle,
 	enabledSeverities,
 	onExportSuccess,
+	isPro = false,
 }: ExportModalProps) {
 	const {
 		settings,
@@ -90,9 +92,10 @@ export function ExportModal({
 		return () => document.removeEventListener('keydown', handleKeyDown);
 	}, [isOpen, onClose]);
 
-	// Filter results if severity filter is enabled
+	// Filter results if severity filter is enabled (Pro only)
 	const getFilteredResults = (): AxeResults => {
-		if (!settings.applySeverityFilters || allSeveritiesEnabled) {
+		// Free users always get all violations - no filtering
+		if (!isPro || !settings.applySeverityFilters || allSeveritiesEnabled) {
 			return results;
 		}
 
@@ -246,8 +249,8 @@ export function ExportModal({
 								/>
 							</div>
 
-							{/* Severity Filter Option - only show if not all severities are enabled */}
-							{!allSeveritiesEnabled && (
+							{/* Severity Filter Option - Pro only, show if not all severities are enabled */}
+							{isPro && !allSeveritiesEnabled && (
 								<div class="space-y-1.5">
 									<label class="flex items-start gap-2.5">
 										<input

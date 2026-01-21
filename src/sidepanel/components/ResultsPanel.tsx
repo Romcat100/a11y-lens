@@ -65,12 +65,6 @@ export function ResultsPanel({
 		(severity) => violationCounts[severity] > 0 && !enabledSeverities.has(severity)
 	);
 
-	// Create filtered results for export
-	const filteredResults: AxeResults = {
-		...results,
-		violations: filteredViolations,
-	};
-
 	return (
 		<div>
 			{/* Severity Filter */}
@@ -109,7 +103,7 @@ export function ResultsPanel({
 						)}
 					</p>
 					<ExportButton
-						results={filteredResults}
+						results={results}
 						wcagLevel={wcagLevel}
 						isPro={isPro}
 						enabledSeverities={enabledSeverities}
