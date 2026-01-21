@@ -1,7 +1,8 @@
-import { useState, useCallback } from 'preact/hooks';
+import { useState, useCallback, useRef } from 'preact/hooks';
 import type { AxeResults } from 'axe-core';
 import type { ScreenshotMap } from '@/lib/types';
 import type { CaptureScreenshotsResponse } from '@/lib/messages';
+import { isScreenshotProgressUpdate } from '@/lib/messages';
 
 export interface ScreenshotCaptureState {
 	isCapturing: boolean;
@@ -25,6 +26,7 @@ const initialState: ScreenshotCaptureState = {
 
 export function useScreenshotCapture(): UseScreenshotCapture {
 	const [state, setState] = useState<ScreenshotCaptureState>(initialState);
+	const listenerRef = useRef<((message: unknown) => void) | null>(null);
 
 	const captureScreenshots = useCallback(
 		async (results: AxeResults, padding: number = 75): Promise<ScreenshotMap> => {
@@ -61,12 +63,30 @@ export function useScreenshotCapture(): UseScreenshotCapture {
 				errors: [],
 			});
 
+			// Set up progress listener
+			const progressListener = (message: unknown): void => {
+				if (isScreenshotProgressUpdate(message)) {
+					setState((prev) => ({
+						...prev,
+						progress: message.current,
+					}));
+				}
+			};
+			listenerRef.current = progressListener;
+			chrome.runtime.onMessage.addListener(progressListener);
+
 			try {
 				const response: CaptureScreenshotsResponse = await chrome.runtime.sendMessage({
 					type: 'CAPTURE_SCREENSHOTS',
 					selectors,
 					padding,
 				});
+
+				// Remove progress listener
+				if (listenerRef.current) {
+					chrome.runtime.onMessage.removeListener(listenerRef.current);
+					listenerRef.current = null;
+				}
 
 				if (response.type === 'CAPTURE_SCREENSHOTS_COMPLETE') {
 					setState((prev) => ({
@@ -81,6 +101,12 @@ export function useScreenshotCapture(): UseScreenshotCapture {
 
 				throw new Error('Unexpected response type');
 			} catch (error) {
+				// Remove progress listener on error
+				if (listenerRef.current) {
+					chrome.runtime.onMessage.removeListener(listenerRef.current);
+					listenerRef.current = null;
+				}
+
 				setState((prev) => ({
 					...prev,
 					isCapturing: false,

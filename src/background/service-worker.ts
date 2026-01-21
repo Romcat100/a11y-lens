@@ -103,8 +103,21 @@ async function handleCaptureScreenshots(
 		await ensureContentScriptInjected(tab.id);
 
 		// Process each selector sequentially
+		let progressCount = 0;
+		const total = selectors.length;
+
 		for (const { selector, violationId, nodeIndex } of selectors) {
 			const key = `${violationId}:${nodeIndex}`;
+
+			// Send progress update
+			chrome.runtime.sendMessage({
+				type: 'SCREENSHOT_PROGRESS',
+				current: progressCount,
+				total,
+				selector,
+			}).catch(() => {
+				// Ignore errors if no listener (e.g., sidepanel closed)
+			});
 
 			try {
 				// 1. Get element bounds (this also scrolls element into view)
@@ -118,6 +131,7 @@ async function handleCaptureScreenshots(
 						selector,
 						error: boundsResponse.error || 'Failed to get bounds',
 					});
+					progressCount++;
 					continue;
 				}
 
@@ -141,6 +155,8 @@ async function handleCaptureScreenshots(
 				const errorMsg = error instanceof Error ? error.message : 'Capture failed';
 				errors.push({ selector, error: errorMsg });
 			}
+
+			progressCount++;
 		}
 
 		sendResponse({
