@@ -1,4 +1,5 @@
 import type {AxeResults, Result} from 'axe-core';
+import type {ScreenshotMap} from '@/lib/types';
 
 /**
  * Custom branding options for Pro users
@@ -8,6 +9,7 @@ export interface BrandingOptions {
 	logoDataUrl?: string;
 	primaryColor?: string;
 	reportTitle?: string;
+	screenshots?: ScreenshotMap;
 }
 
 export interface ExportMetadata {

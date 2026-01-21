@@ -7,6 +7,7 @@ export interface ExportSettings {
 	reportName: string;
 	lastScannedUrl: string;
 	applySeverityFilters: boolean;
+	includeScreenshots: boolean;
 }
 
 const STORAGE_KEYS = {
@@ -16,6 +17,7 @@ const STORAGE_KEYS = {
 	reportName: 'export_name',
 	lastScannedUrl: 'export_last_url',
 	applySeverityFilters: 'export_apply_filters',
+	includeScreenshots: 'export_screenshots',
 } as const;
 
 const DEFAULT_SETTINGS: ExportSettings = {
@@ -25,6 +27,7 @@ const DEFAULT_SETTINGS: ExportSettings = {
 	reportName: 'Accessibility Scan Report',
 	lastScannedUrl: '',
 	applySeverityFilters: false,
+	includeScreenshots: false,
 };
 
 const DEFAULT_REPORT_NAME = 'Accessibility Scan Report';
@@ -54,6 +57,7 @@ export function useExportSettings(): UseExportSettings {
 					STORAGE_KEYS.reportName,
 					STORAGE_KEYS.lastScannedUrl,
 					STORAGE_KEYS.applySeverityFilters,
+					STORAGE_KEYS.includeScreenshots,
 				]);
 
 				setSettings({
@@ -75,6 +79,9 @@ export function useExportSettings(): UseExportSettings {
 					applySeverityFilters: typeof result[STORAGE_KEYS.applySeverityFilters] === 'boolean'
 						? result[STORAGE_KEYS.applySeverityFilters]
 						: DEFAULT_SETTINGS.applySeverityFilters,
+					includeScreenshots: typeof result[STORAGE_KEYS.includeScreenshots] === 'boolean'
+						? result[STORAGE_KEYS.includeScreenshots]
+						: DEFAULT_SETTINGS.includeScreenshots,
 				});
 			} catch (error) {
 				console.error('[A11y Lens] Failed to load export settings:', error);
@@ -107,6 +114,9 @@ export function useExportSettings(): UseExportSettings {
 			}
 			if (updates.applySeverityFilters !== undefined) {
 				storageUpdates[STORAGE_KEYS.applySeverityFilters] = updates.applySeverityFilters;
+			}
+			if (updates.includeScreenshots !== undefined) {
+				storageUpdates[STORAGE_KEYS.includeScreenshots] = updates.includeScreenshots;
 			}
 
 			await chrome.storage.local.set(storageUpdates);

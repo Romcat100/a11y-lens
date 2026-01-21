@@ -31,3 +31,8 @@ export const SEVERITY_CONFIG: Record<
 		bgClass: 'bg-minor',
 	},
 };
+
+/**
+ * Map of screenshot data URLs keyed by "violationId:nodeIndex"
+ */
+export type ScreenshotMap = Record<string, string>;

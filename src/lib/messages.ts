@@ -37,12 +37,31 @@ export interface UpdateHighlightVisibilityRequest {
 	enabledSeverities: Severity[];
 }
 
+// Screenshot capture request - Side Panel to Service Worker
+export interface CaptureScreenshotsRequest {
+	type: 'CAPTURE_SCREENSHOTS';
+	selectors: Array<{
+		selector: string;
+		violationId: string;
+		nodeIndex: number;
+	}>;
+	padding: number;
+}
+
+// Get element bounds request - Service Worker to Content Script
+export interface GetElementBoundsRequest {
+	type: 'GET_ELEMENT_BOUNDS';
+	selector: string;
+}
+
 export type SidePanelMessage =
 	| ScanRequest
 	| HighlightAllRequest
 	| ScrollToElementRequest
 	| ClearHighlightRequest
-	| UpdateHighlightVisibilityRequest;
+	| UpdateHighlightVisibilityRequest
+	| CaptureScreenshotsRequest
+	| GetElementBoundsRequest;
 
 // Messages from Content Script to Service Worker (responses)
 export interface ScanSuccess {
@@ -68,12 +87,43 @@ export interface ContentScriptReady {
 	type: 'CONTENT_SCRIPT_READY';
 }
 
+// Element bounds response - Content Script to Service Worker
+export interface ElementBoundsResponse {
+	type: 'ELEMENT_BOUNDS_RESULT';
+	success: boolean;
+	bounds?: {
+		top: number;
+		left: number;
+		width: number;
+		height: number;
+		viewportWidth: number;
+		viewportHeight: number;
+	};
+	error?: string;
+}
+
+// Screenshot capture complete - Service Worker to Side Panel
+export interface CaptureScreenshotsResponse {
+	type: 'CAPTURE_SCREENSHOTS_COMPLETE';
+	screenshots: Record<string, string>; // "violationId:nodeIndex" → dataUrl
+	errors: Array<{ selector: string; error: string }>;
+}
+
+// Screenshot progress update - Service Worker to Side Panel
+export interface ScreenshotProgressUpdate {
+	type: 'SCREENSHOT_PROGRESS';
+	current: number;
+	total: number;
+	selector: string;
+}
+
 export type ContentScriptMessage =
 	| ScanSuccess
 	| ScanError
 	| HighlightSuccess
 	| HighlightError
-	| ContentScriptReady;
+	| ContentScriptReady
+	| ElementBoundsResponse;
 
 // All message types
 export type ExtensionMessage = SidePanelMessage | ContentScriptMessage;
@@ -90,4 +140,16 @@ export function isScanSuccess(msg: unknown): msg is ScanSuccess {
 
 export function isScanError(msg: unknown): msg is ScanError {
 	return (msg as ScanError)?.type === 'SCAN_ERROR';
+}
+
+export function isElementBoundsResponse(msg: unknown): msg is ElementBoundsResponse {
+	return (msg as ElementBoundsResponse)?.type === 'ELEMENT_BOUNDS_RESULT';
+}
+
+export function isCaptureScreenshotsResponse(msg: unknown): msg is CaptureScreenshotsResponse {
+	return (msg as CaptureScreenshotsResponse)?.type === 'CAPTURE_SCREENSHOTS_COMPLETE';
+}
+
+export function isScreenshotProgressUpdate(msg: unknown): msg is ScreenshotProgressUpdate {
+	return (msg as ScreenshotProgressUpdate)?.type === 'SCREENSHOT_PROGRESS';
 }

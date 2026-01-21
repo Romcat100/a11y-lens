@@ -1,4 +1,5 @@
 import type {AxeResults} from 'axe-core';
+import type {ScreenshotMap} from '@/lib/types';
 import type {BrandingOptions} from './exportUtils';
 import {
 	buildMetadata,
@@ -20,7 +21,7 @@ export function exportToHTML(
 ): void {
 	const metadata = buildMetadata(results, wcagLevel, pageTitle, branding);
 	const grouped = groupViolationsBySeverity(results.violations || []);
-	const html = generateHTMLReport(metadata, grouped);
+	const html = generateHTMLReport(metadata, grouped, branding?.screenshots);
 	const filename = generateFilename(metadata.scannedUrl, metadata.scanDate, 'html');
 
 	downloadFile(html, filename, 'text/html');
@@ -31,7 +32,8 @@ export function exportToHTML(
  */
 function generateHTMLReport(
 	metadata: ReturnType<typeof buildMetadata>,
-	grouped: ReturnType<typeof groupViolationsBySeverity>
+	grouped: ReturnType<typeof groupViolationsBySeverity>,
+	screenshots?: ScreenshotMap
 ): string {
 	return `<!DOCTYPE html>
 <html lang="en">
@@ -45,7 +47,7 @@ function generateHTMLReport(
 	<div class="container">
 		${getHeader(metadata)}
 		${getSummary(metadata)}
-		${getViolations(grouped)}
+		${getViolations(grouped, screenshots)}
 		${getFooter()}
 	</div>
 </body>
@@ -365,6 +367,30 @@ function getStyles(): string {
 			border-left: 3px solid #667eea;
 		}
 
+		.element-screenshot {
+			margin-top: 0.5rem;
+			margin-bottom: 0.75rem;
+			padding: 0.5rem;
+			background: #f3f4f6;
+			border-radius: 4px;
+			border: 1px solid #e5e7eb;
+		}
+
+		.element-screenshot img {
+			max-width: 100%;
+			height: auto;
+			border-radius: 4px;
+			border: 1px solid #d1d5db;
+			display: block;
+		}
+
+		.element-screenshot-label {
+			font-size: 0.75rem;
+			color: #6b7280;
+			margin-bottom: 0.375rem;
+			font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+		}
+
 		.learn-more {
 			margin-top: 1rem;
 			padding-top: 1rem;
@@ -507,7 +533,7 @@ function getSummary(metadata: ReturnType<typeof buildMetadata>): string {
 /**
  * Generate violations section
  */
-function getViolations(grouped: ReturnType<typeof groupViolationsBySeverity>): string {
+function getViolations(grouped: ReturnType<typeof groupViolationsBySeverity>, screenshots?: ScreenshotMap): string {
 	const severities: Array<keyof typeof grouped> = ['critical', 'serious', 'moderate', 'minor'];
 
 	const sections = severities
@@ -524,6 +550,22 @@ function getViolations(grouped: ReturnType<typeof groupViolationsBySeverity>): s
 					const fixSections = nodes[0]?.failureSummary
 						? parseFixes(nodes[0].failureSummary)
 						: [];
+
+					// Render elements with optional screenshots
+					const elementsHtml = nodes.map((node, nodeIndex) => {
+						const screenshotKey = `${violation.id}:${nodeIndex}`;
+						const screenshotDataUrl = screenshots?.[screenshotKey];
+
+						return `<li class="element-item">
+							${escapeHtml(node.target.join(', '))}
+							${screenshotDataUrl ? `
+								<div class="element-screenshot">
+									<div class="element-screenshot-label">Visual context</div>
+									<img src="${screenshotDataUrl}" alt="Screenshot of element with accessibility violation" />
+								</div>
+							` : ''}
+						</li>`;
+					}).join('');
 
 					return `<div class="issue-card">
 						<div class="issue-header">
@@ -543,7 +585,7 @@ function getViolations(grouped: ReturnType<typeof groupViolationsBySeverity>): s
 							<div class="elements-section">
 								<h4>Affected Elements (${nodes.length})</h4>
 								<ul class="element-list">
-									${nodes.map((node) => `<li class="element-item">${escapeHtml(node.target.join(', '))}</li>`).join('')}
+									${elementsHtml}
 								</ul>
 							</div>
 

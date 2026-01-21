@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { AxeResults } from 'axe-core';
-import type { Severity } from '@/lib/types';
+import type { Severity, ScreenshotMap } from '@/lib/types';
 import type { BrandingOptions } from '@/lib/export/exportUtils';
 import { SEVERITY_ORDER } from '@/lib/types';
 import { exportToHTML } from '@/lib/export/exportToHTML';
 import { exportToPDF } from '@/lib/export/exportToPDF';
 import { exportToJSON } from '@/lib/export/exportToJSON';
 import { useExportSettings } from '../hooks/useExportSettings';
+import { useScreenshotCapture } from '../hooks/useScreenshotCapture';
 import { ColorPicker } from './ColorPicker';
 import { LogoUpload } from './LogoUpload';
 
@@ -39,6 +40,8 @@ export function ExportModal({
 		uploadLogo,
 		removeLogo,
 	} = useExportSettings();
+
+	const { state: screenshotState, captureScreenshots, reset: resetScreenshots } = useScreenshotCapture();
 
 	const modalRef = useRef<HTMLDivElement>(null);
 	const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -107,11 +110,19 @@ export function ExportModal({
 
 		try {
 			const filteredResults = getFilteredResults();
+
+			// Capture screenshots if enabled
+			let screenshots: ScreenshotMap | undefined;
+			if (settings.includeScreenshots) {
+				screenshots = await captureScreenshots(filteredResults);
+			}
+
 			const branding: BrandingOptions = {
 				companyName: settings.companyName || undefined,
 				logoDataUrl: settings.logoDataUrl || undefined,
 				primaryColor: settings.primaryColor || undefined,
 				reportTitle: settings.reportName || undefined,
+				screenshots,
 			};
 
 			// Update lastScannedUrl
@@ -131,11 +142,15 @@ export function ExportModal({
 					break;
 			}
 
+			// Reset screenshot state after successful export
+			resetScreenshots();
+
 			onExportSuccess();
 			onClose();
 		} catch (error) {
 			console.error('[A11y Lens] Export failed:', error);
 			alert('Export failed. Please try again.');
+			resetScreenshots();
 		} finally {
 			setIsExporting(false);
 		}
@@ -260,39 +275,76 @@ export function ExportModal({
 									</label>
 								</div>
 							)}
+
+							{/* Include Screenshots Option */}
+							<div class="space-y-1.5">
+								<label class="flex items-start gap-2.5">
+									<input
+										type="checkbox"
+										checked={settings.includeScreenshots}
+										onChange={(e) => updateSettings({ includeScreenshots: (e.target as HTMLInputElement).checked })}
+										class="mt-0.5 h-4 w-4 rounded border-border text-primary-600 focus:ring-2 focus:ring-primary-600 focus:ring-offset-2"
+									/>
+									<span class="text-sm text-text">
+										Include element screenshots
+										<span class="block text-text-secondary">
+											Capture visual context for each violation
+										</span>
+									</span>
+								</label>
+							</div>
 						</>
 					)}
 				</div>
 
-				{/* Footer - Export Buttons */}
+				{/* Footer - Export Buttons or Progress */}
 				<div class="border-t border-border p-4">
-					<p class="mb-3 text-sm font-medium text-text">Export as:</p>
-					<div class="flex gap-2">
-						<button
-							type="button"
-							onClick={() => handleExport('html')}
-							disabled={isLoading || isExporting}
-							class="flex-1 rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 disabled:opacity-50"
-						>
-							HTML
-						</button>
-						<button
-							type="button"
-							onClick={() => handleExport('pdf')}
-							disabled={isLoading || isExporting}
-							class="flex-1 rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 disabled:opacity-50"
-						>
-							PDF
-						</button>
-						<button
-							type="button"
-							onClick={() => handleExport('json')}
-							disabled={isLoading || isExporting}
-							class="flex-1 rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 disabled:opacity-50"
-						>
-							JSON
-						</button>
-					</div>
+					{screenshotState.isCapturing ? (
+						<div class="space-y-3" role="status" aria-live="polite">
+							<div class="flex items-center justify-between text-sm">
+								<span class="font-medium text-text">Capturing screenshots...</span>
+								<span class="text-text-secondary">
+									{screenshotState.progress} / {screenshotState.total}
+								</span>
+							</div>
+							<div class="h-2 overflow-hidden rounded-full bg-surface-sunken">
+								<div
+									class="h-full rounded-full bg-primary-600 transition-all duration-300"
+									style={{ width: `${(screenshotState.progress / screenshotState.total) * 100}%` }}
+								/>
+							</div>
+						</div>
+					) : (
+						<>
+							<p class="mb-3 text-sm font-medium text-text">Export as:</p>
+							<div class="flex gap-2">
+								<button
+									type="button"
+									onClick={() => handleExport('html')}
+									disabled={isLoading || isExporting}
+									class="flex-1 rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 disabled:opacity-50"
+								>
+									HTML
+								</button>
+								<button
+									type="button"
+									onClick={() => handleExport('pdf')}
+									disabled={isLoading || isExporting}
+									class="flex-1 rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 disabled:opacity-50"
+								>
+									PDF
+								</button>
+								<button
+									type="button"
+									onClick={() => handleExport('json')}
+									disabled={isLoading || isExporting}
+									class="flex-1 rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 disabled:opacity-50"
+								>
+									JSON
+								</button>
+							</div>
+						</>
+					)}
 				</div>
 			</div>
 		</div>

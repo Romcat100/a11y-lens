@@ -13,6 +13,7 @@ import type {
 	SidePanelMessage,
 	ContentScriptMessage,
 	WcagLevel,
+	ElementBoundsResponse,
 } from '@/lib/messages';
 import type { AxeResults } from 'axe-core';
 import type { Severity } from '@/lib/types';
@@ -37,7 +38,7 @@ chrome.runtime.onMessage.addListener(
 	(
 		message: SidePanelMessage | { type: 'PING' },
 		_sender,
-		sendResponse: (response: ContentScriptMessage | { type: 'PONG' }) => void
+		sendResponse: (response: ContentScriptMessage | ElementBoundsResponse | { type: 'PONG' }) => void
 	) => {
 		if (message.type === 'PING') {
 			sendResponse({ type: 'PONG' });
@@ -51,7 +52,7 @@ chrome.runtime.onMessage.addListener(
 
 async function handleMessage(
 	message: SidePanelMessage,
-	sendResponse: (response: ContentScriptMessage) => void
+	sendResponse: (response: ContentScriptMessage | ElementBoundsResponse) => void
 ): Promise<void> {
 	switch (message.type) {
 		case 'SCAN_REQUEST':
@@ -73,6 +74,10 @@ async function handleMessage(
 
 		case 'UPDATE_HIGHLIGHT_VISIBILITY':
 			handleUpdateVisibility(message.enabledSeverities, sendResponse);
+			break;
+
+		case 'GET_ELEMENT_BOUNDS':
+			await handleGetElementBounds(message.selector, sendResponse);
 			break;
 	}
 }
@@ -217,6 +222,55 @@ function handleUpdateVisibility(
 		sendResponse({
 			type: 'HIGHLIGHT_ERROR',
 			error: error instanceof Error ? error.message : 'Update visibility failed',
+		});
+	}
+}
+
+async function handleGetElementBounds(
+	selector: string,
+	sendResponse: (response: ElementBoundsResponse) => void
+): Promise<void> {
+	try {
+		const element = document.querySelector(selector);
+		if (!element) {
+			sendResponse({
+				type: 'ELEMENT_BOUNDS_RESULT',
+				success: false,
+				error: `Element not found: ${selector}`,
+			});
+			return;
+		}
+
+		// Scroll element into view (instant for faster capture)
+		element.scrollIntoView({
+			behavior: 'instant',
+			block: 'center',
+			inline: 'center',
+		});
+
+		// Small delay to ensure scroll and any layout shifts complete
+		await new Promise((resolve) => setTimeout(resolve, 100));
+
+		// Get element bounds relative to viewport
+		const rect = element.getBoundingClientRect();
+
+		sendResponse({
+			type: 'ELEMENT_BOUNDS_RESULT',
+			success: true,
+			bounds: {
+				top: rect.top,
+				left: rect.left,
+				width: rect.width,
+				height: rect.height,
+				viewportWidth: window.innerWidth,
+				viewportHeight: window.innerHeight,
+			},
+		});
+	} catch (error) {
+		sendResponse({
+			type: 'ELEMENT_BOUNDS_RESULT',
+			success: false,
+			error: error instanceof Error ? error.message : 'Failed to get element bounds',
 		});
 	}
 }

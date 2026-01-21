@@ -302,8 +302,10 @@ describe('ExportModal', () => {
 			const enabledSeverities = new Set(['critical', 'serious'] as Severity[]);
 			render(<ExportModal {...defaultProps} enabledSeverities={enabledSeverities} />);
 
-			const checkbox = screen.getByRole('checkbox');
-			fireEvent.change(checkbox, { target: { checked: true } });
+			// Get all checkboxes and find the severity filter one (first checkbox when filters are active)
+			const checkboxes = screen.getAllByRole('checkbox');
+			const severityFilterCheckbox = checkboxes[0];
+			fireEvent.change(severityFilterCheckbox, { target: { checked: true } });
 
 			expect(mockUpdateSettings).toHaveBeenCalledWith({ applySeverityFilters: true });
 		});

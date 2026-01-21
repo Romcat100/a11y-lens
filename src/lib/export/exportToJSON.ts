@@ -12,6 +12,7 @@ export function exportToJSON(
 	branding?: BrandingOptions
 ): void {
 	const metadata = buildMetadata(results, wcagLevel, pageTitle, branding);
+	const screenshots = branding?.screenshots;
 
 	// Build metadata object, only including branding fields if they have values
 	const metadataObj: Record<string, unknown> = {
@@ -32,6 +33,28 @@ export function exportToJSON(
 		metadataObj.primaryColor = metadata.primaryColor;
 	}
 
+	// Add screenshots to violation nodes if available
+	const violationsWithScreenshots = results.violations.map((violation) => {
+		if (!screenshots) return violation;
+
+		const nodesWithScreenshots = violation.nodes.map((node, nodeIndex) => {
+			const screenshotKey = `${violation.id}:${nodeIndex}`;
+			const screenshot = screenshots[screenshotKey];
+			if (screenshot) {
+				return {
+					...node,
+					screenshot,
+				};
+			}
+			return node;
+		});
+
+		return {
+			...violation,
+			nodes: nodesWithScreenshots,
+		};
+	});
+
 	const jsonData = {
 		metadata: metadataObj,
 		summary: {
@@ -40,7 +63,7 @@ export function exportToJSON(
 			issuesBySeverity: metadata.issuesBySeverity,
 		},
 		results: {
-			violations: results.violations,
+			violations: violationsWithScreenshots,
 			url: results.url,
 			timestamp: results.timestamp,
 			toolOptions: results.toolOptions,

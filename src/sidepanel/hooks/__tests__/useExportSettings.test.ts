@@ -40,6 +40,7 @@ describe('useExportSettings', () => {
 				reportName: 'Accessibility Scan Report',
 				lastScannedUrl: '',
 				applySeverityFilters: false,
+				includeScreenshots: false,
 			});
 		});
 
@@ -66,6 +67,7 @@ describe('useExportSettings', () => {
 				reportName: 'Custom Report',
 				lastScannedUrl: 'https://example.com',
 				applySeverityFilters: true,
+				includeScreenshots: false,
 			});
 		});
 

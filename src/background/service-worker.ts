@@ -7,7 +7,13 @@
  * - Injects content script when needed
  */
 
-import type { SidePanelMessage, ContentScriptMessage } from '@/lib/messages';
+import type {
+	SidePanelMessage,
+	ContentScriptMessage,
+	CaptureScreenshotsRequest,
+	CaptureScreenshotsResponse,
+	ElementBoundsResponse,
+} from '@/lib/messages';
 
 // Track which tabs have the content script injected
 const injectedTabs = new Set<number>();
@@ -20,9 +26,14 @@ chrome.runtime.onMessage.addListener(
 	(
 		message: SidePanelMessage,
 		_sender,
-		sendResponse: (response: ContentScriptMessage) => void
+		sendResponse: (response: ContentScriptMessage | CaptureScreenshotsResponse) => void
 	) => {
-		handleMessage(message, sendResponse);
+		// Handle screenshot capture specially (orchestrated in service worker)
+		if (message.type === 'CAPTURE_SCREENSHOTS') {
+			handleCaptureScreenshots(message, sendResponse);
+		} else {
+			handleMessage(message, sendResponse);
+		}
 		return true; // Keep channel open for async response
 	}
 );
@@ -60,6 +71,158 @@ async function handleMessage(
 			error: errorMessage,
 		});
 	}
+}
+
+/**
+ * Handle screenshot capture request - orchestrates capturing screenshots
+ * of multiple elements by scrolling each into view and capturing the tab.
+ */
+async function handleCaptureScreenshots(
+	message: CaptureScreenshotsRequest,
+	sendResponse: (response: CaptureScreenshotsResponse) => void
+): Promise<void> {
+	const screenshots: Record<string, string> = {};
+	const errors: Array<{ selector: string; error: string }> = [];
+	const { selectors, padding } = message;
+
+	try {
+		const [tab] = await chrome.tabs.query({
+			active: true,
+			currentWindow: true,
+		});
+
+		if (!tab?.id || !tab.windowId) {
+			sendResponse({
+				type: 'CAPTURE_SCREENSHOTS_COMPLETE',
+				screenshots,
+				errors: [{ selector: '', error: 'No active tab found' }],
+			});
+			return;
+		}
+
+		await ensureContentScriptInjected(tab.id);
+
+		// Process each selector sequentially
+		for (const { selector, violationId, nodeIndex } of selectors) {
+			const key = `${violationId}:${nodeIndex}`;
+
+			try {
+				// 1. Get element bounds (this also scrolls element into view)
+				const boundsResponse: ElementBoundsResponse = await chrome.tabs.sendMessage(
+					tab.id,
+					{ type: 'GET_ELEMENT_BOUNDS', selector }
+				);
+
+				if (!boundsResponse.success || !boundsResponse.bounds) {
+					errors.push({
+						selector,
+						error: boundsResponse.error || 'Failed to get bounds',
+					});
+					continue;
+				}
+
+				// 2. Small delay for any rendering to settle
+				await new Promise((resolve) => setTimeout(resolve, 50));
+
+				// 3. Capture the visible tab
+				const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, {
+					format: 'png',
+				});
+
+				// 4. Crop the image to the element bounds + padding
+				const croppedDataUrl = await cropImage(
+					dataUrl,
+					boundsResponse.bounds,
+					padding
+				);
+
+				screenshots[key] = croppedDataUrl;
+			} catch (error) {
+				const errorMsg = error instanceof Error ? error.message : 'Capture failed';
+				errors.push({ selector, error: errorMsg });
+			}
+		}
+
+		sendResponse({
+			type: 'CAPTURE_SCREENSHOTS_COMPLETE',
+			screenshots,
+			errors,
+		});
+	} catch (error) {
+		sendResponse({
+			type: 'CAPTURE_SCREENSHOTS_COMPLETE',
+			screenshots,
+			errors: [
+				{
+					selector: '',
+					error: error instanceof Error ? error.message : 'Unknown error',
+				},
+			],
+		});
+	}
+}
+
+/**
+ * Crop an image data URL to specified bounds with padding.
+ * Uses OffscreenCanvas which is available in service workers.
+ */
+async function cropImage(
+	dataUrl: string,
+	bounds: NonNullable<ElementBoundsResponse['bounds']>,
+	padding: number
+): Promise<string> {
+	// Calculate crop area with padding, clamped to viewport
+	const cropX = Math.max(0, bounds.left - padding);
+	const cropY = Math.max(0, bounds.top - padding);
+	const cropWidth = Math.min(
+		bounds.width + padding * 2,
+		bounds.viewportWidth - cropX
+	);
+	const cropHeight = Math.min(
+		bounds.height + padding * 2,
+		bounds.viewportHeight - cropY
+	);
+
+	// Fetch the image as a blob
+	const response = await fetch(dataUrl);
+	const blob = await response.blob();
+	const imageBitmap = await createImageBitmap(blob);
+
+	// Account for device pixel ratio (screenshot is in device pixels)
+	const dpr = imageBitmap.width / bounds.viewportWidth;
+
+	// Create offscreen canvas for cropping
+	const canvas = new OffscreenCanvas(
+		Math.round(cropWidth * dpr),
+		Math.round(cropHeight * dpr)
+	);
+	const ctx = canvas.getContext('2d');
+	if (!ctx) {
+		throw new Error('Could not get canvas context');
+	}
+
+	// Draw the cropped region
+	ctx.drawImage(
+		imageBitmap,
+		Math.round(cropX * dpr),
+		Math.round(cropY * dpr),
+		Math.round(cropWidth * dpr),
+		Math.round(cropHeight * dpr),
+		0,
+		0,
+		Math.round(cropWidth * dpr),
+		Math.round(cropHeight * dpr)
+	);
+
+	// Convert to blob and then to data URL
+	const croppedBlob = await canvas.convertToBlob({ type: 'image/png' });
+
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onloadend = () => resolve(reader.result as string);
+		reader.onerror = reject;
+		reader.readAsDataURL(croppedBlob);
+	});
 }
 
 async function ensureContentScriptInjected(tabId: number): Promise<void> {
