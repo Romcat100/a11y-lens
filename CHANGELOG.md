@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to A11y Lens will be documented in this file.
+
+## [0.3.0] - 2026-01-20
+
+### Added
+- **Element screenshots in reports** (Pro) - Capture visual context for each violation with highlight overlays
+- **Custom branded reports** (Pro) - Add company name, logo, and custom report titles to exports
+- **Severity filters** - Filter violations by Critical, Serious, Moderate, and Minor in the sidebar
+- Glow effect when focusing on highlighted elements
+
+### Changed
+- Replaced Plus Jakarta Sans with Inter font for better readability
+- Severity filtering in exports is now Pro-only (free users see all violations)
+- Redesigned report header for better layout and branding flexibility
+
+### Removed
+- Header Color customization from export modal (simplified Pro export options)
+
+## [0.2.0] - 2025-12-29
+
+### Added
+- **Lemon Squeezy payment integration** - Pro licenses available at $12/month or $99/year
+- Pricing cards on marketing website
+- License validation via Cloudflare Workers API
+
+### Changed
+- Scan counter now uses 30-day rolling period instead of calendar month
+- Increased free scan limit from 5 to 10 per month
+
+## [0.1.0] - 2025-12-15
+
+### Added
+- Initial release
+- WCAG 2.1 AA and 2.2 AA scanning powered by axe-core
+- Export to HTML, PDF, and JSON formats
+- Visual highlighting with severity-coded outlines
+- Chrome Side Panel interface
+- Keyboard shortcut (Alt+Shift+A)
+- Iframe support for scanning embedded content
