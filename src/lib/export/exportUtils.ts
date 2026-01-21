@@ -69,7 +69,7 @@ export function buildMetadata(
 		scannedUrl: results.url || 'Unknown URL',
 		scanDate: results.timestamp || new Date().toISOString(),
 		wcagLevel: wcagLevel === 'wcag21aa' ? 'WCAG 2.1 AA' : 'WCAG 2.2 AA',
-		extensionVersion: '0.2.0',
+		extensionVersion: __APP_VERSION__,
 		axeCoreVersion: '4.11.0',
 		totalIssues: violations.length,
 		totalElements,

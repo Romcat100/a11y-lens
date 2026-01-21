@@ -2,6 +2,9 @@ import { vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import './mocks/chrome';
 
+// Mock Vite-injected constants
+(globalThis as Record<string, unknown>).__APP_VERSION__ = '0.0.0';
+
 // Mock ResizeObserver
 global.ResizeObserver = vi.fn().mockImplementation(() => ({
 	observe: vi.fn(),

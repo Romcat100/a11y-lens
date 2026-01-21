@@ -2,6 +2,9 @@ import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
 import tailwindcss from '@tailwindcss/vite';
 import { resolve } from 'path';
+import { readFileSync } from 'fs';
+
+const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'));
 
 // Plugin to fix Chrome extension paths after build
 function chromeExtensionPlugin(): Plugin {
@@ -31,6 +34,9 @@ function chromeExtensionPlugin(): Plugin {
 
 export default defineConfig({
 	plugins: [preact(), tailwindcss(), chromeExtensionPlugin()],
+	define: {
+		__APP_VERSION__: JSON.stringify(pkg.version),
+	},
 	resolve: {
 		alias: {
 			'@': resolve(__dirname, 'src'),
