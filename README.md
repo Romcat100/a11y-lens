@@ -184,7 +184,3 @@ A11y Lens:
 ## Support
 
 For bugs and feature requests, please [open an issue](https://github.com/romcat100/a11y-lens/issues).
-
-## License
-
-A11y Lens is owned and maintained by Romcat Labs LLC.
