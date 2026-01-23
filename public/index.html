@@ -390,9 +390,9 @@
 			<h1>Professional accessibility scanner with exportable reports</h1>
 			<p>Scan web pages for WCAG violations using axe-core, then export professional HTML or PDF reports. Find issues, understand fixes, and share results—all from Chrome's Side Panel.</p>
 			<div class="hero-buttons">
-				<a href="https://chromewebstore.google.com/detail/a11y-lens/aoenhagnfeldnkmemefecjhfoplihgpe" class="btn btn-primary">
+				<a href="https://chromewebstore.google.com/detail/a11y-lens/aoenhagnfeldnkmemefecjhfoplihgpe" class="btn btn-primary" id="hero-install-btn">
 					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-					Add to Chrome
+					<span id="hero-install-text">Add to Chrome</span>
 				</a>
 				<a href="#pricing" class="btn btn-secondary">
 					<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
@@ -452,7 +452,7 @@
 						<li>Visual highlighting</li>
 						<li>Detailed fix instructions</li>
 					</ul>
-					<a href="https://chromewebstore.google.com/detail/a11y-lens/aoenhagnfeldnkmemefecjhfoplihgpe" class="btn btn-secondary pricing-btn">Install Free</a>
+					<a href="https://chromewebstore.google.com/detail/a11y-lens/aoenhagnfeldnkmemefecjhfoplihgpe" class="btn btn-secondary pricing-btn" id="pricing-install-btn">Install Free</a>
 				</div>
 				<div class="pricing-card pricing-card-featured">
 					<div class="pricing-badge">Best Value</div>
@@ -569,5 +569,24 @@
 		</footer>
 	</div>
 
+	<script>
+		// Detect Edge browser and update store links
+		(function() {
+			const isEdge = /Edg\//.test(navigator.userAgent);
+			if (isEdge) {
+				const edgeStoreUrl = 'https://microsoftedge.microsoft.com/addons/detail/a11y-lens/kkmcpgbikdjagjdemebnhgojkfmgnclp';
+
+				// Update hero button
+				const heroBtn = document.getElementById('hero-install-btn');
+				const heroText = document.getElementById('hero-install-text');
+				if (heroBtn) heroBtn.href = edgeStoreUrl;
+				if (heroText) heroText.textContent = 'Add to Edge';
+
+				// Update pricing section button
+				const pricingBtn = document.getElementById('pricing-install-btn');
+				if (pricingBtn) pricingBtn.href = edgeStoreUrl;
+			}
+		})();
+	</script>
 </body>
 </html>

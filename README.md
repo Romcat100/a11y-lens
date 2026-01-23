@@ -21,7 +21,7 @@ Built with [axe-core](https://github.com/dequelabs/axe-core), the industry-stand
 
 ### For Users
 
-1. Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/a11y-lens/aoenhagnfeldnkmemefecjhfoplihgpe)
+1. Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/a11y-lens/aoenhagnfeldnkmemefecjhfoplihgpe) or [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/a11y-lens/kkmcpgbikdjagjdemebnhgojkfmgnclp)
 2. Click the A11y Lens icon in your browser toolbar (or press `Alt+Shift+A`)
 3. Click "Scan Page" to analyze the current page
 
@@ -130,8 +130,8 @@ The `api/` folder contains a Cloudflare Workers backend that proxies license ope
 
 ## Limitations
 
-- **Chrome Only**: Currently only works in Chrome (Chromium-based browsers may work but are untested)
-- **Side Panel API Required**: Requires Chrome 114+ for side panel support
+- **Chromium Only**: Works in Chrome and Edge (other Chromium-based browsers may work but are untested)
+- **Side Panel API Required**: Requires Chrome/Edge 114+ for side panel support
 - **Internet Required for Pro**: License validation requires internet connectivity (7-day grace period for offline use)
 
 ## Code Style
@@ -161,7 +161,7 @@ Contributions are welcome! Please:
 ## Browser Support
 
 - Chrome 114+ (required for Side Panel API)
-- Edge 114+ (untested but likely works)
+- Edge 114+
 - Other Chromium browsers (untested)
 
 ## Privacy
@@ -184,3 +184,7 @@ A11y Lens:
 ## Support
 
 For bugs and feature requests, please [open an issue](https://github.com/romcat100/a11y-lens/issues).
+
+## License
+
+A11y Lens is owned and maintained by Romcat Labs LLC.
