@@ -35,17 +35,22 @@ export function App() {
 		activationUsage,
 	} = useStorage();
 
-	// Clear highlights when side panel closes
+	// Clear highlights on ALL tabs when side panel closes
 	useEffect(() => {
 		const handleVisibilityChange = async () => {
 			if (document.visibilityState === 'hidden') {
 				try {
-					const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-					if (tab?.id) {
-						await chrome.tabs.sendMessage(tab.id, { type: 'CLEAR_HIGHLIGHT' });
-					}
+					// Get all tabs, not just the active one
+					const tabs = await chrome.tabs.query({});
+
+					// Send clear message to each tab (will silently fail for tabs without content script)
+					await Promise.allSettled(
+						tabs
+							.filter((tab) => tab.id !== undefined)
+							.map((tab) => chrome.tabs.sendMessage(tab.id!, { type: 'CLEAR_HIGHLIGHT' }))
+					);
 				} catch (error) {
-					// Silently fail - tab might be closed or not accessible
+					// Silently fail
 					console.error('[A11y Lens] Could not clear highlights:', error);
 				}
 			}
