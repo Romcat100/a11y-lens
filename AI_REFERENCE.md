@@ -103,9 +103,11 @@ api/                                 # Cloudflare Workers backend
 
 All messages defined in `src/lib/messages.ts`. Key types:
 
-**Side Panel → Content Script**: `SCAN_REQUEST`, `HIGHLIGHT_ALL`, `SCROLL_TO_ELEMENT`, `CLEAR_HIGHLIGHT`, `UPDATE_HIGHLIGHT_VISIBILITY`
+**Side Panel → Content Script**: `SCAN_REQUEST`, `HIGHLIGHT_ALL`, `SCROLL_TO_ELEMENT`, `CLEAR_HIGHLIGHT`, `CLEAR_ACTIVE_GLOW`, `UPDATE_HIGHLIGHT_VISIBILITY`, `GET_ELEMENT_BOUNDS`
 
-**Content Script → Side Panel**: `SCAN_SUCCESS`, `SCAN_ERROR`, `HIGHLIGHT_SUCCESS`, `HIGHLIGHT_ERROR`
+**Content Script → Side Panel**: `SCAN_SUCCESS`, `SCAN_ERROR`, `HIGHLIGHT_SUCCESS`, `HIGHLIGHT_ERROR`, `ELEMENT_BOUNDS_RESULT`
+
+**Content Script → Service Worker** (forwarded to side panel): `ELEMENT_HOVERED`, `ELEMENT_UNHOVERED`
 
 ---
 

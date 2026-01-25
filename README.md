@@ -9,7 +9,7 @@ Built with [axe-core](https://github.com/dequelabs/axe-core), the industry-stand
 - **Export to HTML, PDF & JSON**: Generate shareable reports with one click. Includes all violation details, WCAG references, severity classifications, and remediation guidance.
 - **Comprehensive WCAG Scanning**: Powered by axe-core, test against WCAG 2.1 AA and WCAG 2.2 AA standards
 - **Detailed Violation Reports**: See exactly what's wrong, where it's located, affected code snippets, and step-by-step fix instructions
-- **Visual Highlighting**: Click on any violation to highlight the affected element on the page with severity-coded outlines
+- **Visual Highlighting**: Hover over any violation to highlight the affected element on the page with severity-coded outlines
 - **Severity Grouping**: Violations organized by impact level (Critical, Serious, Moderate, Minor)
 - **Side Panel Interface**: Non-intrusive scanning experience using Chrome's side panel API
 - **Keyboard Shortcut**: Quick access with `Alt+Shift+A` (customizable)

@@ -165,24 +165,11 @@ function handleScrollToElement(
 			return;
 		}
 
-		// Find the target overlay
+		// Clear all glows and add to target
+		clearActiveGlow();
 		const targetOverlay = highlightOverlays.find(
 			(overlay) => overlay.dataset.selector === selector
 		);
-
-		// If clicking the already-active element, toggle it off
-		if (targetOverlay?.classList.contains('a11y-lens-active')) {
-			targetOverlay.classList.remove('a11y-lens-active');
-			sendResponse({ type: 'HIGHLIGHT_SUCCESS' });
-			return;
-		}
-
-		// Remove glow from all overlays
-		for (const overlay of highlightOverlays) {
-			overlay.classList.remove('a11y-lens-active');
-		}
-
-		// Add glow to the clicked overlay
 		if (targetOverlay) {
 			targetOverlay.classList.add('a11y-lens-active');
 		}

@@ -521,7 +521,7 @@ describe('content-script', () => {
 			});
 		});
 
-		it('should toggle off glow when clicking the same element again', async () => {
+		it('should always add glow and scroll when clicking same element (no toggle)', async () => {
 			const element = createMockElement('button');
 			element.scrollIntoView = vi.fn();
 			mockElements.set('#test', element);
@@ -551,11 +551,12 @@ describe('content-script', () => {
 			expect(overlay.classList.contains('a11y-lens-active')).toBe(true);
 			expect(element.scrollIntoView).toHaveBeenCalledTimes(1);
 
-			// Second click on same element - should remove glow and NOT scroll
+			// Second click on same element - should still have glow and scroll again
+			// (no toggle behavior - hover handles glow removal)
 			const sendResponse = vi.fn();
 			messageListener({ type: 'SCROLL_TO_ELEMENT', selector: '#test' }, {}, sendResponse);
-			expect(overlay.classList.contains('a11y-lens-active')).toBe(false);
-			expect(element.scrollIntoView).toHaveBeenCalledTimes(1); // Still 1, not scrolled again
+			expect(overlay.classList.contains('a11y-lens-active')).toBe(true);
+			expect(element.scrollIntoView).toHaveBeenCalledTimes(2);
 			expect(sendResponse).toHaveBeenCalledWith({ type: 'HIGHLIGHT_SUCCESS' });
 		});
 	});
