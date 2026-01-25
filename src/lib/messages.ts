@@ -117,13 +117,25 @@ export interface ScreenshotProgressUpdate {
 	selector: string;
 }
 
+// Hover notification - Content Script to Side Panel (via service worker)
+export interface ElementHovered {
+	type: 'ELEMENT_HOVERED';
+	selector: string;
+}
+
+export interface ElementUnhovered {
+	type: 'ELEMENT_UNHOVERED';
+}
+
 export type ContentScriptMessage =
 	| ScanSuccess
 	| ScanError
 	| HighlightSuccess
 	| HighlightError
 	| ContentScriptReady
-	| ElementBoundsResponse;
+	| ElementBoundsResponse
+	| ElementHovered
+	| ElementUnhovered;
 
 // All message types
 export type ExtensionMessage = SidePanelMessage | ContentScriptMessage;

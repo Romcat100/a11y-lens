@@ -382,4 +382,61 @@ window.addEventListener('resize', schedulePositionUpdate, { passive: true });
 const resizeObserver = new ResizeObserver(schedulePositionUpdate);
 resizeObserver.observe(document.body);
 
+// Track hover state for bidirectional navigation
+// When user hovers over a highlight, notify the side panel
+let currentlyHoveredSelector: string | null = null;
+
+function handleMouseMove(event: MouseEvent): void {
+	// Skip if no overlays exist
+	if (highlightOverlays.length === 0) {
+		if (currentlyHoveredSelector !== null) {
+			currentlyHoveredSelector = null;
+			chrome.runtime.sendMessage({ type: 'ELEMENT_UNHOVERED' }).catch(() => {});
+		}
+		return;
+	}
+
+	const x = event.clientX;
+	const y = event.clientY;
+
+	// Find which overlay (if any) the mouse is over
+	let hoveredSelector: string | null = null;
+
+	for (const overlay of highlightOverlays) {
+		// Skip hidden overlays
+		if (overlay.style.display === 'none') continue;
+
+		const rect = overlay.getBoundingClientRect();
+		if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+			hoveredSelector = overlay.dataset.selector || null;
+			break; // Use first match (topmost)
+		}
+	}
+
+	// Only send message if hover state changed
+	if (hoveredSelector !== currentlyHoveredSelector) {
+		currentlyHoveredSelector = hoveredSelector;
+
+		if (hoveredSelector) {
+			chrome.runtime.sendMessage({
+				type: 'ELEMENT_HOVERED',
+				selector: hoveredSelector,
+			}).catch(() => {});
+		} else {
+			chrome.runtime.sendMessage({ type: 'ELEMENT_UNHOVERED' }).catch(() => {});
+		}
+	}
+}
+
+// Throttle mousemove to avoid performance issues
+let lastMouseMoveTime = 0;
+function throttledMouseMove(event: MouseEvent): void {
+	const now = performance.now();
+	if (now - lastMouseMoveTime < 50) return; // ~20fps is enough for hover detection
+	lastMouseMoveTime = now;
+	handleMouseMove(event);
+}
+
+document.addEventListener('mousemove', throttledMouseMove, { passive: true });
+
 console.log('[A11y Lens] Content script loaded');

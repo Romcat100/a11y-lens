@@ -13,6 +13,7 @@ interface ResultsPanelProps {
 	enabledSeverities: Set<Severity>;
 	onToggleSeverity: (severity: Severity) => void;
 	isPro?: boolean;
+	hoveredSelector?: string | null;
 }
 
 export function ResultsPanel({
@@ -22,6 +23,7 @@ export function ResultsPanel({
 	enabledSeverities,
 	onToggleSeverity,
 	isPro = false,
+	hoveredSelector = null,
 }: ResultsPanelProps) {
 	// Group violations by severity
 	const groupedViolations = SEVERITY_ORDER.reduce(
@@ -123,6 +125,7 @@ export function ResultsPanel({
 						severity={severity}
 						violations={violations}
 						onHighlight={onHighlight}
+						hoveredSelector={hoveredSelector}
 					/>
 				);
 			})}

@@ -9,7 +9,7 @@ import { EmptyState } from './components/EmptyState';
 import { SuccessState } from './components/SuccessState';
 import { ResultsPanel } from './components/ResultsPanel';
 import { UpgradeBanner } from './components/UpgradeBanner';
-import type { WcagLevel } from '@/lib/messages';
+import type { WcagLevel, ContentScriptMessage } from '@/lib/messages';
 import type { Severity } from '@/lib/types';
 import { SEVERITY_ORDER } from '@/lib/types';
 
@@ -19,6 +19,7 @@ export function App() {
 	const [enabledSeverities, setEnabledSeverities] = useState<Set<Severity>>(
 		() => new Set(SEVERITY_ORDER)
 	);
+	const [hoveredSelector, setHoveredSelector] = useState<string | null>(null);
 	const { state, scan, highlightElement } = useScanner();
 	const {
 		scansRemaining,
@@ -54,6 +55,22 @@ export function App() {
 
 		return () => {
 			document.removeEventListener('visibilitychange', handleVisibilityChange);
+		};
+	}, []);
+
+	// Listen for hover events from content script
+	useEffect(() => {
+		const handleMessage = (message: ContentScriptMessage) => {
+			if (message.type === 'ELEMENT_HOVERED') {
+				setHoveredSelector(message.selector);
+			} else if (message.type === 'ELEMENT_UNHOVERED') {
+				setHoveredSelector(null);
+			}
+		};
+
+		chrome.runtime.onMessage.addListener(handleMessage);
+		return () => {
+			chrome.runtime.onMessage.removeListener(handleMessage);
 		};
 	}, []);
 
@@ -169,6 +186,7 @@ export function App() {
 						enabledSeverities={enabledSeverities}
 						onToggleSeverity={handleToggleSeverity}
 						isPro={isPro}
+						hoveredSelector={hoveredSelector}
 					/>
 				)}
 			</div>

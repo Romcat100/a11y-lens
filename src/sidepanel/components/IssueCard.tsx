@@ -1,14 +1,38 @@
-import { useState } from 'preact/hooks';
+import { useState, useEffect, useRef } from 'preact/hooks';
 import type { Result } from 'axe-core';
 
 interface IssueCardProps {
 	violation: Result;
 	onHighlight: (selector: string) => void;
+	hoveredSelector?: string | null;
 }
 
-export function IssueCard({ violation, onHighlight }: IssueCardProps) {
+export function IssueCard({ violation, onHighlight, hoveredSelector = null }: IssueCardProps) {
 	const [isExpanded, setIsExpanded] = useState(false);
 	const [copied, setCopied] = useState(false);
+	const cardRef = useRef<HTMLDivElement>(null);
+
+	// Check if any of this card's nodes match the hovered selector
+	const hasMatchingNode = hoveredSelector
+		? violation.nodes.some((node) => node.target[0] === hoveredSelector)
+		: false;
+
+	// Auto-expand and scroll when a matching node is hovered
+	useEffect(() => {
+		if (hasMatchingNode) {
+			// Expand the card if collapsed
+			if (!isExpanded) {
+				setIsExpanded(true);
+			}
+
+			// Scroll the card into view after the expansion animation completes
+			const timeoutId = setTimeout(() => {
+				cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+			}, 220); // Wait for 200ms transition + buffer
+
+			return () => clearTimeout(timeoutId);
+		}
+	}, [hasMatchingNode, isExpanded]);
 
 	const handleCopy = async () => {
 		// Format the violation as text
@@ -39,7 +63,7 @@ export function IssueCard({ violation, onHighlight }: IssueCardProps) {
 	};
 
 	return (
-		<div class="rounded-lg border border-border bg-surface transition-shadow hover:shadow-sm">
+		<div ref={cardRef} class="rounded-lg border border-border bg-surface transition-shadow hover:shadow-sm">
 			{/* Header - always visible */}
 			<button
 				type="button"
@@ -140,35 +164,41 @@ export function IssueCard({ violation, onHighlight }: IssueCardProps) {
 							Affected elements
 						</p>
 						<ul class="mt-1 space-y-1">
-							{violation.nodes.map((node, idx) => (
-								<li key={idx}>
-									<button
-										type="button"
-										onClick={(e) => {
-											e.stopPropagation();
-											onHighlight(node.target[0] as string);
-										}}
-										class="group flex cursor-pointer items-center gap-1.5 text-sm text-primary-600 hover:text-primary-700"
-									>
-										<svg
-											class="h-4 w-4 flex-shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
-											viewBox="0 0 20 20"
-											fill="currentColor"
-											aria-hidden="true"
+							{violation.nodes.map((node, idx) => {
+								const selector = node.target[0] as string;
+								const isHovered = selector === hoveredSelector;
+								return (
+									<li key={idx}>
+										<button
+											type="button"
+											onClick={(e) => {
+												e.stopPropagation();
+												onHighlight(selector);
+											}}
+											class="group flex cursor-pointer items-center gap-1.5 text-sm text-primary-600 hover:text-primary-700"
 										>
-											<path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
-											<path
-												fill-rule="evenodd"
-												d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"
-												clip-rule="evenodd"
-											/>
-										</svg>
-										<code class="truncate rounded bg-surface-sunken px-1.5 py-0.5 font-mono text-xs">
-											{node.target[0]}
-										</code>
-									</button>
-								</li>
-							))}
+											<svg
+												class={`h-4 w-4 flex-shrink-0 transition-opacity ${
+													isHovered ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+												}`}
+												viewBox="0 0 20 20"
+												fill="currentColor"
+												aria-hidden="true"
+											>
+												<path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+												<path
+													fill-rule="evenodd"
+													d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"
+													clip-rule="evenodd"
+												/>
+											</svg>
+											<code class="truncate rounded bg-surface-sunken px-1.5 py-0.5 font-mono text-xs">
+												{selector}
+											</code>
+										</button>
+									</li>
+								);
+							})}
 						</ul>
 					</div>
 
