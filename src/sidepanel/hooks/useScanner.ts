@@ -18,6 +18,7 @@ export interface UseScanner {
 	scan: (wcagLevel: WcagLevel) => Promise<void>;
 	highlightElement: (selector: string) => Promise<void>;
 	clearHighlight: () => Promise<void>;
+	clearActiveGlow: () => Promise<void>;
 	clearResults: () => void;
 }
 
@@ -96,9 +97,17 @@ export function useScanner(): UseScanner {
 		}
 	}, []);
 
+	const clearActiveGlow = useCallback(async (): Promise<void> => {
+		try {
+			await chrome.runtime.sendMessage({ type: 'CLEAR_ACTIVE_GLOW' });
+		} catch (error) {
+			console.error('[A11y Lens] Failed to clear active glow:', error);
+		}
+	}, []);
+
 	const clearResults = useCallback((): void => {
 		setState({ status: 'idle', results: null, error: null, scannedWcagLevel: null });
 	}, []);
 
-	return { state, scan, highlightElement, clearHighlight, clearResults };
+	return { state, scan, highlightElement, clearHighlight, clearActiveGlow, clearResults };
 }

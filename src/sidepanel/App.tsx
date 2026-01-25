@@ -20,7 +20,7 @@ export function App() {
 		() => new Set(SEVERITY_ORDER)
 	);
 	const [hoveredSelector, setHoveredSelector] = useState<string | null>(null);
-	const { state, scan, highlightElement } = useScanner();
+	const { state, scan, highlightElement, clearActiveGlow } = useScanner();
 	const {
 		scansRemaining,
 		licenseKey,
@@ -187,6 +187,7 @@ export function App() {
 					<ResultsPanel
 						results={results}
 						onHighlight={highlightElement}
+						onClearHighlight={clearActiveGlow}
 						wcagLevel={scannedWcagLevel}
 						enabledSeverities={enabledSeverities}
 						onToggleSeverity={handleToggleSeverity}

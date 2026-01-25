@@ -9,6 +9,7 @@ import { ExportButton } from './ExportButton';
 interface ResultsPanelProps {
 	results: AxeResults;
 	onHighlight: (selector: string) => void;
+	onClearHighlight: () => void;
 	wcagLevel: WcagLevel;
 	enabledSeverities: Set<Severity>;
 	onToggleSeverity: (severity: Severity) => void;
@@ -19,6 +20,7 @@ interface ResultsPanelProps {
 export function ResultsPanel({
 	results,
 	onHighlight,
+	onClearHighlight,
 	wcagLevel,
 	enabledSeverities,
 	onToggleSeverity,
@@ -125,6 +127,7 @@ export function ResultsPanel({
 						severity={severity}
 						violations={violations}
 						onHighlight={onHighlight}
+						onClearHighlight={onClearHighlight}
 						hoveredSelector={hoveredSelector}
 					/>
 				);

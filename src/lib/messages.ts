@@ -32,6 +32,10 @@ export interface ClearHighlightRequest {
 	type: 'CLEAR_HIGHLIGHT';
 }
 
+export interface ClearActiveGlowRequest {
+	type: 'CLEAR_ACTIVE_GLOW';
+}
+
 export interface UpdateHighlightVisibilityRequest {
 	type: 'UPDATE_HIGHLIGHT_VISIBILITY';
 	enabledSeverities: Severity[];
@@ -59,6 +63,7 @@ export type SidePanelMessage =
 	| HighlightAllRequest
 	| ScrollToElementRequest
 	| ClearHighlightRequest
+	| ClearActiveGlowRequest
 	| UpdateHighlightVisibilityRequest
 	| CaptureScreenshotsRequest
 	| GetElementBoundsRequest;

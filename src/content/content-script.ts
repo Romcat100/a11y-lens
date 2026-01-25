@@ -72,6 +72,11 @@ async function handleMessage(
 			sendResponse({ type: 'HIGHLIGHT_SUCCESS' });
 			break;
 
+		case 'CLEAR_ACTIVE_GLOW':
+			clearActiveGlow();
+			sendResponse({ type: 'HIGHLIGHT_SUCCESS' });
+			break;
+
 		case 'UPDATE_HIGHLIGHT_VISIBILITY':
 			handleUpdateVisibility(message.enabledSeverities, sendResponse);
 			break;
@@ -314,6 +319,12 @@ function clearAllHighlights(): void {
 	highlightOverlays.length = 0;
 }
 
+function clearActiveGlow(): void {
+	for (const overlay of highlightOverlays) {
+		overlay.classList.remove('a11y-lens-active');
+	}
+}
+
 // Inject CSS for active/focus glow effect
 const style = document.createElement('style');
 style.textContent = `
@@ -343,7 +354,6 @@ function updateAllHighlightPositions(): void {
 
 // Track pending animation frame to avoid duplicate updates
 let pendingUpdateFrame: number | undefined;
-let lastUpdateTime = 0;
 
 // Schedule position update for next animation frame
 // Using requestAnimationFrame ensures:
@@ -357,17 +367,6 @@ function schedulePositionUpdate(): void {
 
 	pendingUpdateFrame = requestAnimationFrame(() => {
 		pendingUpdateFrame = undefined;
-
-		// Throttle to ~30fps when there are many overlays to avoid overheating
-		// 100+ overlays means 100+ querySelector calls per update
-		const now = performance.now();
-		const minInterval = highlightOverlays.length >= 100 ? 33 : 0; // 33ms = ~30fps
-
-		if (now - lastUpdateTime < minInterval) {
-			return; // Skip this frame, next event will trigger another
-		}
-
-		lastUpdateTime = now;
 		updateAllHighlightPositions();
 	});
 }
@@ -400,6 +399,7 @@ function handleMouseMove(event: MouseEvent): void {
 	const y = event.clientY;
 
 	// Find which overlay (if any) the mouse is over
+	let hoveredOverlay: HTMLElement | null = null;
 	let hoveredSelector: string | null = null;
 
 	for (const overlay of highlightOverlays) {
@@ -408,16 +408,23 @@ function handleMouseMove(event: MouseEvent): void {
 
 		const rect = overlay.getBoundingClientRect();
 		if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+			hoveredOverlay = overlay;
 			hoveredSelector = overlay.dataset.selector || null;
 			break; // Use first match (topmost)
 		}
 	}
 
-	// Only send message if hover state changed
+	// Only update if hover state changed
 	if (hoveredSelector !== currentlyHoveredSelector) {
 		currentlyHoveredSelector = hoveredSelector;
 
-		if (hoveredSelector) {
+		// Clear all active glows first
+		clearActiveGlow();
+
+		if (hoveredSelector && hoveredOverlay) {
+			// Add glow to hovered overlay
+			hoveredOverlay.classList.add('a11y-lens-active');
+
 			chrome.runtime.sendMessage({
 				type: 'ELEMENT_HOVERED',
 				selector: hoveredSelector,

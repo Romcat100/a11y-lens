@@ -8,6 +8,7 @@ interface SeverityGroupProps {
 	severity: Severity;
 	violations: Result[];
 	onHighlight: (selector: string) => void;
+	onClearHighlight: () => void;
 	hoveredSelector?: string | null;
 }
 
@@ -15,6 +16,7 @@ export function SeverityGroup({
 	severity,
 	violations,
 	onHighlight,
+	onClearHighlight,
 	hoveredSelector = null,
 }: SeverityGroupProps) {
 	const [isExpanded, setIsExpanded] = useState(true);
@@ -70,6 +72,7 @@ export function SeverityGroup({
 							<IssueCard
 								violation={violation}
 								onHighlight={onHighlight}
+								onClearHighlight={onClearHighlight}
 								hoveredSelector={hoveredSelector}
 							/>
 						</li>

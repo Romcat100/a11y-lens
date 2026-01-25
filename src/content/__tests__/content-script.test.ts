@@ -743,11 +743,9 @@ describe('content-script', () => {
 			expect(element.getBoundingClientRect).toHaveBeenCalled();
 		});
 
-		it('should debounce updates when there are many overlays', async () => {
-			vi.useFakeTimers();
-
-			// Create 100+ mock elements
-			for (let i = 0; i < 105; i++) {
+		it('should handle scroll with many overlays', async () => {
+			// Create multiple mock elements
+			for (let i = 0; i < 5; i++) {
 				const element = createMockElement('div');
 				mockElements.set(`#el${i}`, element);
 			}
@@ -757,13 +755,13 @@ describe('content-script', () => {
 
 			await import('../content-script');
 
-			// Create highlights for all 105 elements
+			// Create highlights for all elements
 			const mockResults: AxeResults = {
 				violations: [
 					{
 						id: 'test',
 						impact: 'critical',
-						nodes: Array.from({ length: 105 }, (_, i) => ({
+						nodes: Array.from({ length: 5 }, (_, i) => ({
 							target: [`#el${i}`],
 						})) as NodeResult[],
 					} as Result,
@@ -772,16 +770,13 @@ describe('content-script', () => {
 
 			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, vi.fn());
 
-			// Trigger scroll - should be debounced
+			// Trigger scroll
 			if (scrollListener) {
 				scrollListener();
-				scrollListener(); // Call twice quickly
 			}
 
-			// Run timers to trigger debounced function
-			vi.runAllTimers();
-
-			vi.useRealTimers();
+			// Verify elements were queried for position updates
+			expect(mockElements.get('#el0')?.getBoundingClientRect).toHaveBeenCalled();
 		});
 	});
 

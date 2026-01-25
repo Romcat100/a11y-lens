@@ -4,10 +4,11 @@ import type { Result } from 'axe-core';
 interface IssueCardProps {
 	violation: Result;
 	onHighlight: (selector: string) => void;
+	onClearHighlight: () => void;
 	hoveredSelector?: string | null;
 }
 
-export function IssueCard({ violation, onHighlight, hoveredSelector = null }: IssueCardProps) {
+export function IssueCard({ violation, onHighlight, onClearHighlight, hoveredSelector = null }: IssueCardProps) {
 	const [isExpanded, setIsExpanded] = useState(false);
 	const [copied, setCopied] = useState(false);
 	const cardRef = useRef<HTMLDivElement>(null);
@@ -172,6 +173,7 @@ export function IssueCard({ violation, onHighlight, hoveredSelector = null }: Is
 										<button
 											type="button"
 											onMouseEnter={() => onHighlight(selector)}
+											onMouseLeave={onClearHighlight}
 											class="group flex items-center gap-1.5 text-sm text-primary-600 hover:text-primary-700"
 										>
 											<svg
