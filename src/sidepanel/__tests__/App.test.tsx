@@ -315,8 +315,14 @@ describe('App', () => {
 		expect(screen.getByText(/this page passes all WCAG 2\.2 AA criteria/i)).toBeInTheDocument();
 	});
 
-	it('should send CLEAR_HIGHLIGHT message when visibility changes to hidden', async () => {
+	it('should send CLEAR_HIGHLIGHT message to all tabs when visibility changes to hidden', async () => {
 		const sendMessageSpy = vi.mocked(chrome.tabs.sendMessage);
+		// Mock multiple tabs
+		vi.mocked(chrome.tabs.query).mockResolvedValueOnce([
+			{ id: 1 } as chrome.tabs.Tab,
+			{ id: 2 } as chrome.tabs.Tab,
+			{ id: 3 } as chrome.tabs.Tab,
+		]);
 
 		render(<App />);
 
@@ -330,11 +336,12 @@ describe('App', () => {
 		document.dispatchEvent(new Event('visibilitychange'));
 
 		await waitFor(() => {
-			expect(chrome.tabs.query).toHaveBeenCalledWith({
-				active: true,
-				currentWindow: true,
-			});
+			// Should query all tabs (empty query object)
+			expect(chrome.tabs.query).toHaveBeenCalledWith({});
+			// Should send CLEAR_HIGHLIGHT to all tabs
 			expect(sendMessageSpy).toHaveBeenCalledWith(1, { type: 'CLEAR_HIGHLIGHT' });
+			expect(sendMessageSpy).toHaveBeenCalledWith(2, { type: 'CLEAR_HIGHLIGHT' });
+			expect(sendMessageSpy).toHaveBeenCalledWith(3, { type: 'CLEAR_HIGHLIGHT' });
 		});
 	});
 

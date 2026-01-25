@@ -12,6 +12,8 @@ describe('content-script', () => {
 	let messageListener: any;
 	let scrollListener: any;
 	let resizeListener: any;
+	let mousemoveListener: any;
+	let resizeObserverCallback: any;
 	let mockElements: Map<string, HTMLElement>;
 
 	// Helper to create mock element with getBoundingClientRect
@@ -55,15 +57,32 @@ describe('content-script', () => {
 			messageListener = listener;
 		});
 
-		// Capture scroll and resize listeners without actually adding them
-		vi.spyOn(window, 'addEventListener').mockImplementation((event, listener, options) => {
+		// Mock chrome.runtime.sendMessage for hover notifications
+		vi.mocked(chrome.runtime.sendMessage).mockResolvedValue(undefined);
+
+		// Capture scroll and mousemove listeners on document (with capture: true)
+		vi.spyOn(document, 'addEventListener').mockImplementation((event, listener, options) => {
 			if (event === 'scroll') {
 				scrollListener = listener;
-			} else if (event === 'resize') {
+			} else if (event === 'mousemove') {
+				mousemoveListener = listener;
+			}
+		});
+
+		// Capture resize listener on window
+		vi.spyOn(window, 'addEventListener').mockImplementation((event, listener, options) => {
+			if (event === 'resize') {
 				resizeListener = listener;
 			}
-			// Don't actually add the listeners to avoid side effects
 		});
+
+		// Mock ResizeObserver as a proper constructor
+		global.ResizeObserver = vi.fn(function(this: any, callback: ResizeObserverCallback) {
+			resizeObserverCallback = callback;
+			this.observe = vi.fn();
+			this.unobserve = vi.fn();
+			this.disconnect = vi.fn();
+		}) as unknown as typeof ResizeObserver;
 
 		// Clear module cache and re-import to trigger initialization
 		vi.resetModules();
@@ -81,13 +100,13 @@ describe('content-script', () => {
 			expect(chrome.runtime.onMessage.addListener).toHaveBeenCalled();
 		});
 
-		it('should register scroll listener', async () => {
+		it('should register scroll listener on document with capture', async () => {
 			await import('../content-script');
 
-			expect(window.addEventListener).toHaveBeenCalledWith(
+			expect(document.addEventListener).toHaveBeenCalledWith(
 				'scroll',
 				expect.any(Function),
-				{ passive: true }
+				{ capture: true, passive: true }
 			);
 		});
 
@@ -96,6 +115,24 @@ describe('content-script', () => {
 
 			expect(window.addEventListener).toHaveBeenCalledWith(
 				'resize',
+				expect.any(Function),
+				{ passive: true }
+			);
+		});
+
+		it('should register ResizeObserver on document.body', async () => {
+			await import('../content-script');
+
+			expect(global.ResizeObserver).toHaveBeenCalled();
+			const observerInstance = vi.mocked(global.ResizeObserver).mock.results[0].value;
+			expect(observerInstance.observe).toHaveBeenCalledWith(document.body);
+		});
+
+		it('should register mousemove listener for hover detection', async () => {
+			await import('../content-script');
+
+			expect(document.addEventListener).toHaveBeenCalledWith(
+				'mousemove',
 				expect.any(Function),
 				{ passive: true }
 			);
