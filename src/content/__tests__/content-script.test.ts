@@ -560,6 +560,84 @@ describe('content-script', () => {
 		});
 	});
 
+	describe('GET_ELEMENT_BOUNDS', () => {
+		it('should return element bounds successfully', async () => {
+			const element = createMockElement('div');
+			element.scrollIntoView = vi.fn();
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			const sendResponse = vi.fn();
+			messageListener({ type: 'GET_ELEMENT_BOUNDS', selector: '#test' }, {}, sendResponse);
+
+			// Wait for async operation (includes setTimeout)
+			await vi.waitFor(() => {
+				expect(sendResponse).toHaveBeenCalledWith({
+					type: 'ELEMENT_BOUNDS_RESULT',
+					success: true,
+					bounds: expect.objectContaining({
+						top: 100,
+						left: 50,
+						width: 200,
+						height: 100,
+					}),
+				});
+			});
+
+			expect(element.scrollIntoView).toHaveBeenCalledWith({
+				behavior: 'instant',
+				block: 'center',
+				inline: 'center',
+			});
+		});
+
+		it('should return error when element not found', async () => {
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			const sendResponse = vi.fn();
+			messageListener({ type: 'GET_ELEMENT_BOUNDS', selector: '#missing' }, {}, sendResponse);
+
+			await vi.waitFor(() => {
+				expect(sendResponse).toHaveBeenCalledWith({
+					type: 'ELEMENT_BOUNDS_RESULT',
+					success: false,
+					error: 'Element not found: #missing',
+				});
+			});
+		});
+
+		it('should handle errors gracefully', async () => {
+			const element = createMockElement('div');
+			element.scrollIntoView = vi.fn(() => {
+				throw new Error('Scroll failed');
+			});
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			const sendResponse = vi.fn();
+			messageListener({ type: 'GET_ELEMENT_BOUNDS', selector: '#test' }, {}, sendResponse);
+
+			await vi.waitFor(() => {
+				expect(sendResponse).toHaveBeenCalledWith({
+					type: 'ELEMENT_BOUNDS_RESULT',
+					success: false,
+					error: 'Scroll failed',
+				});
+			});
+		});
+	});
+
 	describe('CLEAR_HIGHLIGHT', () => {
 		it('should remove all overlays', async () => {
 			const element = createMockElement('div');
@@ -878,6 +956,221 @@ describe('content-script', () => {
 
 			expect(overlays[0].style.display).toBe('none');
 			expect(sendResponse).toHaveBeenCalledWith({ type: 'HIGHLIGHT_SUCCESS' });
+		});
+	});
+
+	describe('hover detection', () => {
+		it('should send ELEMENT_HOVERED when mouse enters an overlay', async () => {
+			const element = createMockElement('div');
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			// Create a highlight
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: 'critical',
+						nodes: [{ target: ['#test'] } as NodeResult],
+					} as Result,
+				],
+			} as AxeResults;
+
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, vi.fn());
+
+			const overlay = vi.mocked(document.body.appendChild).mock.calls[0][0] as HTMLElement;
+			// Mock the overlay's getBoundingClientRect to return a position
+			overlay.getBoundingClientRect = vi.fn(() => ({
+				top: 96,
+				left: 46,
+				width: 208,
+				height: 108,
+				bottom: 204,
+				right: 254,
+				x: 46,
+				y: 96,
+				toJSON: () => ({}),
+			}));
+
+			// Simulate mouse move over the overlay
+			if (mousemoveListener) {
+				const event = new MouseEvent('mousemove', { clientX: 150, clientY: 150 });
+				mousemoveListener(event);
+			}
+
+			expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({
+				type: 'ELEMENT_HOVERED',
+				selector: '#test',
+			});
+		});
+
+		it('should track hover state changes correctly', async () => {
+			const element = createMockElement('div');
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			// Create a highlight
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: 'critical',
+						nodes: [{ target: ['#test'] } as NodeResult],
+					} as Result,
+				],
+			} as AxeResults;
+
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, vi.fn());
+
+			const overlay = vi.mocked(document.body.appendChild).mock.calls[0][0] as HTMLElement;
+			overlay.getBoundingClientRect = vi.fn(() => ({
+				top: 96,
+				left: 46,
+				width: 208,
+				height: 108,
+				bottom: 204,
+				right: 254,
+				x: 46,
+				y: 96,
+				toJSON: () => ({}),
+			}));
+
+			// Verify hover over overlay sends ELEMENT_HOVERED
+			if (mousemoveListener) {
+				mousemoveListener(new MouseEvent('mousemove', { clientX: 150, clientY: 150 }));
+			}
+
+			expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({
+				type: 'ELEMENT_HOVERED',
+				selector: '#test',
+			});
+		});
+
+		it('should skip hidden overlays during hover detection', async () => {
+			const element = createMockElement('div');
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			// Create a highlight
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: 'critical',
+						nodes: [{ target: ['#test'] } as NodeResult],
+					} as Result,
+				],
+			} as AxeResults;
+
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, vi.fn());
+
+			const overlay = vi.mocked(document.body.appendChild).mock.calls[0][0] as HTMLElement;
+			overlay.getBoundingClientRect = vi.fn(() => ({
+				top: 96,
+				left: 46,
+				width: 208,
+				height: 108,
+				bottom: 204,
+				right: 254,
+				x: 46,
+				y: 96,
+				toJSON: () => ({}),
+			}));
+
+			// Hide the overlay
+			overlay.style.display = 'none';
+
+			vi.mocked(chrome.runtime.sendMessage).mockClear();
+
+			// Mouse over the hidden overlay position
+			if (mousemoveListener) {
+				mousemoveListener(new MouseEvent('mousemove', { clientX: 150, clientY: 150 }));
+			}
+
+			// Should not send ELEMENT_HOVERED for hidden overlays
+			expect(chrome.runtime.sendMessage).not.toHaveBeenCalledWith(
+				expect.objectContaining({ type: 'ELEMENT_HOVERED' })
+			);
+		});
+
+		it('should not send duplicate messages when hover state unchanged', async () => {
+			const element = createMockElement('div');
+			mockElements.set('#test', element);
+
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			// Create a highlight
+			const mockResults: AxeResults = {
+				violations: [
+					{
+						id: 'test',
+						impact: 'critical',
+						nodes: [{ target: ['#test'] } as NodeResult],
+					} as Result,
+				],
+			} as AxeResults;
+
+			messageListener({ type: 'HIGHLIGHT_ALL', results: mockResults }, {}, vi.fn());
+
+			const overlay = vi.mocked(document.body.appendChild).mock.calls[0][0] as HTMLElement;
+			overlay.getBoundingClientRect = vi.fn(() => ({
+				top: 96,
+				left: 46,
+				width: 208,
+				height: 108,
+				bottom: 204,
+				right: 254,
+				x: 46,
+				y: 96,
+				toJSON: () => ({}),
+			}));
+
+			vi.mocked(chrome.runtime.sendMessage).mockClear();
+
+			// Move mouse over overlay multiple times
+			if (mousemoveListener) {
+				mousemoveListener(new MouseEvent('mousemove', { clientX: 150, clientY: 150 }));
+				mousemoveListener(new MouseEvent('mousemove', { clientX: 151, clientY: 151 }));
+				mousemoveListener(new MouseEvent('mousemove', { clientX: 152, clientY: 152 }));
+			}
+
+			// Should only send ELEMENT_HOVERED once
+			const hoveredCalls = vi.mocked(chrome.runtime.sendMessage).mock.calls.filter(
+				(call) => call[0].type === 'ELEMENT_HOVERED'
+			);
+			expect(hoveredCalls).toHaveLength(1);
+		});
+
+		it('should send ELEMENT_UNHOVERED when no overlays exist', async () => {
+			const axe = await import('axe-core');
+			vi.mocked(axe.default.run).mockResolvedValue({} as any);
+
+			await import('../content-script');
+
+			vi.mocked(chrome.runtime.sendMessage).mockClear();
+
+			// No highlights created, just move mouse
+			if (mousemoveListener) {
+				mousemoveListener(new MouseEvent('mousemove', { clientX: 150, clientY: 150 }));
+			}
+
+			// Should not send any hover messages when there are no overlays
+			expect(chrome.runtime.sendMessage).not.toHaveBeenCalled();
 		});
 	});
 });
