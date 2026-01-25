@@ -8,11 +8,17 @@ All notable changes to A11y Lens will be documented in this file.
 - **Element screenshots in reports** (Pro) - Capture visual context for each violation with highlight overlays
 - **Custom branded reports** (Pro) - Add company name, logo, and custom report titles to exports
 - **Severity filters** - Filter violations by Critical, Serious, Moderate, and Minor in the sidebar
+- **Bidirectional hover highlighting** - Hover over a highlight on the page to reveal its entry in the side panel, or hover over an affected element in the side panel to highlight it on the page
 - Glow effect when focusing on highlighted elements
 
 ### Changed
 - Replaced Plus Jakarta Sans with Inter font for better readability
 - Redesigned report header for better layout and branding flexibility
+
+### Fixed
+- Highlights now track correctly when scrolling inside internal containers (e.g., Notion, Google Docs)
+- Improved highlight position updates during window resize
+- Closing the side panel now clears highlights on all tabs, not just the active one
 
 ## [0.2.0] - 2025-12-29
 
