@@ -281,20 +281,18 @@ function createHighlightOverlay(
 	selector: string
 ): HTMLElement {
 	const rect = element.getBoundingClientRect();
-	const scrollX = window.scrollX;
-	const scrollY = window.scrollY;
 	const color = SEVERITY_COLORS[severity];
 
 	const overlay = document.createElement('div');
 	overlay.className = 'a11y-lens-highlight';
 	overlay.dataset.severity = severity;
 	overlay.dataset.selector = selector;
-	// Use max z-index to ensure highlights appear above all page content
-	// This is the standard approach used by other accessibility tools
+	// Use position: fixed with viewport coordinates from getBoundingClientRect()
+	// This is more reliable during resize than absolute positioning with scroll offsets
 	overlay.style.cssText = `
-		position: absolute;
-		top: ${rect.top + scrollY - 4}px;
-		left: ${rect.left + scrollX - 4}px;
+		position: fixed;
+		top: ${rect.top - 4}px;
+		left: ${rect.left - 4}px;
 		width: ${rect.width + 8}px;
 		height: ${rect.height + 8}px;
 		border: 4px solid ${color};
@@ -326,6 +324,7 @@ style.textContent = `
 document.head.appendChild(style);
 
 // Update highlight positions on scroll/resize
+// Using fixed positioning so we just need viewport coordinates directly
 function updateAllHighlightPositions(): void {
 	for (const overlay of highlightOverlays) {
 		const selector = overlay.dataset.selector;
@@ -335,40 +334,52 @@ function updateAllHighlightPositions(): void {
 		if (!element) continue;
 
 		const rect = element.getBoundingClientRect();
-		overlay.style.top = `${rect.top + window.scrollY - 4}px`;
-		overlay.style.left = `${rect.left + window.scrollX - 4}px`;
+		overlay.style.top = `${rect.top - 4}px`;
+		overlay.style.left = `${rect.left - 4}px`;
 		overlay.style.width = `${rect.width + 8}px`;
 		overlay.style.height = `${rect.height + 8}px`;
 	}
 }
 
-// Debounce helper for scroll/resize events
-// Using a very short delay (16ms ~= 1 frame at 60fps) for performance
-function debounce<T extends (...args: unknown[]) => void>(
-	fn: T,
-	delay: number
-): (...args: Parameters<T>) => void {
-	let timeoutId: number | undefined;
-	return function (...args: Parameters<T>) {
-		if (timeoutId !== undefined) {
-			clearTimeout(timeoutId);
-		}
-		timeoutId = window.setTimeout(() => fn(...args), delay);
-	};
-}
+// Track pending animation frame to avoid duplicate updates
+let pendingUpdateFrame: number | undefined;
+let lastUpdateTime = 0;
 
-const debouncedUpdatePositions = debounce(updateAllHighlightPositions, 16);
-
-// Smart update handler: only debounce when there are 100+ overlays
-function handlePositionUpdate(): void {
-	if (highlightOverlays.length >= 100) {
-		debouncedUpdatePositions();
-	} else {
-		updateAllHighlightPositions();
+// Schedule position update for next animation frame
+// Using requestAnimationFrame ensures:
+// 1. Layout calculations are complete before we read getBoundingClientRect()
+// 2. Only one update per frame (natural deduplication)
+// 3. Syncs with browser's render cycle for smooth updates during resize
+function schedulePositionUpdate(): void {
+	if (pendingUpdateFrame !== undefined) {
+		return; // Already scheduled
 	}
+
+	pendingUpdateFrame = requestAnimationFrame(() => {
+		pendingUpdateFrame = undefined;
+
+		// Throttle to ~30fps when there are many overlays to avoid overheating
+		// 100+ overlays means 100+ querySelector calls per update
+		const now = performance.now();
+		const minInterval = highlightOverlays.length >= 100 ? 33 : 0; // 33ms = ~30fps
+
+		if (now - lastUpdateTime < minInterval) {
+			return; // Skip this frame, next event will trigger another
+		}
+
+		lastUpdateTime = now;
+		updateAllHighlightPositions();
+	});
 }
 
-window.addEventListener('scroll', handlePositionUpdate, { passive: true });
-window.addEventListener('resize', handlePositionUpdate, { passive: true });
+// Use capture: true to catch scroll events on ANY element, including internal scrollable containers
+// This is crucial for sites like Notion where content scrolls inside a container, not the window
+document.addEventListener('scroll', schedulePositionUpdate, { capture: true, passive: true });
+window.addEventListener('resize', schedulePositionUpdate, { passive: true });
+
+// Use ResizeObserver for more reliable layout change detection
+// This catches cases where content reflows without a window resize event
+const resizeObserver = new ResizeObserver(schedulePositionUpdate);
+resizeObserver.observe(document.body);
 
 console.log('[A11y Lens] Content script loaded');
