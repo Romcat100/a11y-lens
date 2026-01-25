@@ -171,11 +171,8 @@ export function IssueCard({ violation, onHighlight, hoveredSelector = null }: Is
 									<li key={idx}>
 										<button
 											type="button"
-											onClick={(e) => {
-												e.stopPropagation();
-												onHighlight(selector);
-											}}
-											class="group flex cursor-pointer items-center gap-1.5 text-sm text-primary-600 hover:text-primary-700"
+											onMouseEnter={() => onHighlight(selector)}
+											class="group flex items-center gap-1.5 text-sm text-primary-600 hover:text-primary-700"
 										>
 											<svg
 												class={`h-4 w-4 flex-shrink-0 transition-opacity ${
