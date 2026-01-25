@@ -12,28 +12,35 @@ export function IssueCard({ violation, onHighlight, onClearHighlight, hoveredSel
 	const [isExpanded, setIsExpanded] = useState(false);
 	const [copied, setCopied] = useState(false);
 	const cardRef = useRef<HTMLDivElement>(null);
+	const elementRefs = useRef<Map<string, HTMLSpanElement>>(new Map());
 
 	// Check if any of this card's nodes match the hovered selector
 	const hasMatchingNode = hoveredSelector
 		? violation.nodes.some((node) => node.target[0] === hoveredSelector)
 		: false;
 
-	// Auto-expand and scroll when a matching node is hovered
+	// Auto-expand and scroll to the specific element tag when hovered from page
 	useEffect(() => {
-		if (hasMatchingNode) {
+		if (hasMatchingNode && hoveredSelector) {
 			// Expand the card if collapsed
 			if (!isExpanded) {
 				setIsExpanded(true);
 			}
 
-			// Scroll the card into view after the expansion animation completes
+			// Scroll the specific element tag into view after the expansion animation completes
 			const timeoutId = setTimeout(() => {
-				cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+				const tagEl = elementRefs.current.get(hoveredSelector);
+				if (tagEl) {
+					tagEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+				} else {
+					// Fallback to card if tag ref not found
+					cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+				}
 			}, 220); // Wait for 200ms transition + buffer
 
 			return () => clearTimeout(timeoutId);
 		}
-	}, [hasMatchingNode, isExpanded]);
+	}, [hasMatchingNode, hoveredSelector, isExpanded]);
 
 	const handleCopy = async () => {
 		// Format the violation as text
@@ -170,11 +177,17 @@ export function IssueCard({ violation, onHighlight, onClearHighlight, hoveredSel
 								const isHovered = selector === hoveredSelector;
 								return (
 									<li key={idx}>
-										<button
-											type="button"
+										<span
+											ref={(el) => {
+												if (el) {
+													elementRefs.current.set(selector, el);
+												}
+											}}
 											onMouseEnter={() => onHighlight(selector)}
 											onMouseLeave={onClearHighlight}
-											class="group flex items-center gap-1.5 text-sm text-primary-600 hover:text-primary-700"
+											class={`group flex min-w-0 items-center gap-1.5 overflow-hidden text-sm ${
+												isHovered ? 'text-primary-700' : 'text-primary-600'
+											}`}
 										>
 											<svg
 												class={`h-4 w-4 flex-shrink-0 transition-opacity ${
@@ -194,7 +207,7 @@ export function IssueCard({ violation, onHighlight, onClearHighlight, hoveredSel
 											<code class="truncate rounded bg-surface-sunken px-1.5 py-0.5 font-mono text-xs">
 												{selector}
 											</code>
-										</button>
+										</span>
 									</li>
 								);
 							})}
