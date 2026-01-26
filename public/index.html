@@ -5,6 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<meta name="google-site-verification" content="dezz911QtbYd2F7ffQSJRFkvTV4bbh_E0-ckPztOxa8" />
 	<meta name="description" content="Find and fix accessibility issues with A11y Lens. Professional WCAG 2.1 & 2.2 AA testing in a simple Chrome extension." />
+	<meta name="keywords" content="a11y lens, ally lens, accessibility testing, wcag, chrome extension, accessibility checker" />
 	<meta property="og:title" content="A11y Lens | Professional Accessibility Testing for Chrome" />
 	<meta property="og:description" content="Find and fix accessibility issues with A11y Lens. Professional WCAG 2.1 & 2.2 AA testing in a simple Chrome extension." />
 	<meta property="og:image" content="https://a11ylens.com/assets/preview-card.png" />
@@ -408,6 +409,18 @@
 			h1 { font-size: 2rem; }
 			.hero { padding: 3rem 0 2rem; }
 		}
+
+		.sr-only {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			padding: 0;
+			margin: -1px;
+			overflow: hidden;
+			clip: rect(0, 0, 0, 0);
+			white-space: nowrap;
+			border: 0;
+		}
 	</style>
 </head>
 <body>
@@ -424,6 +437,7 @@
 					</svg>
 				</div>
 				A11y Lens
+				<span class="sr-only">(also known as Ally Lens)</span>
 			</a>
 		</header>
 
