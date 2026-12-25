@@ -9,7 +9,7 @@
 ### Business Model
 - **Free tier**: 10 scans per month (30-day rolling)
 - **Pro tier**: $12/month or $99/year - unlimited scans, custom branded exports
-- Payment via Lemon Squeezy, license validation via Cloudflare Workers API
+- Payment via Polar, license validation via Cloudflare Workers API
 - 3 device activations per license
 
 ### Core Features
@@ -47,7 +47,8 @@ src/
 ├── lib/
 │   ├── export/                      # HTML/PDF/JSON export
 │   │   └── exportUtils.ts           # BrandingOptions interface
-│   ├── licenseService.ts            # Lemon Squeezy API client
+│   ├── checkout.ts                  # Checkout links (redirected by the Worker)
+│   ├── licenseService.ts            # A11y Lens license API client
 │   ├── messages.ts                  # Message type definitions
 │   └── types.ts                     # Severity types
 ├── sidepanel/
@@ -131,10 +132,11 @@ All messages defined in `src/lib/messages.ts`. Key types:
 
 ## License System
 
-- Keys are UUID format from Lemon Squeezy (kept as-is when they move to Polar)
+- Keys come from Polar. Older keys from Lemon Squeezy were moved over unchanged
 - The Worker asks Polar first (`api/src/lib/polar.ts`) and falls back to Lemon Squeezy only for keys Polar doesn't have. Remove the fallback after Lemon Squeezy shuts down on March 31, 2027
 - Validation: 24-hour TTL, 7-day offline grace period
 - API endpoints: `/api/license/activate`, `/validate`, `/deactivate`
+- Checkout links go through the Worker (`/buy/monthly`, `/buy/annual`); change the destination in `api/src/routes/buy.ts`
 - Activation info displayed: "2/3 devices" (Lemon Squeezy keys only)
 
 ---

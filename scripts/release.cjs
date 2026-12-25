@@ -168,7 +168,7 @@ async function main() {
 
 	// Test
 	console.log('\nRunning tests...');
-	run('npm test');
+	run('npm run test:run');
 
 	// Commit
 	console.log('\nCommitting...');

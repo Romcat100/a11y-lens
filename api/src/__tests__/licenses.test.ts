@@ -186,6 +186,21 @@ describe('deactivate', () => {
 	});
 });
 
+describe('buy links', () => {
+	it.each(['monthly', 'annual'])('redirects /buy/%s to Polar', async (plan) => {
+		const response = await worker.fetch(new Request(`https://api.test/buy/${plan}`), env);
+
+		expect(response.status).toBe(302);
+		expect(response.headers.get('Location')).toMatch(/^https:\/\/buy\.polar\.sh\/polar_cl_/);
+	});
+
+	it('returns 404 for an unknown plan', async () => {
+		const response = await worker.fetch(new Request('https://api.test/buy/weekly'), env);
+
+		expect(response.status).toBe(404);
+	});
+});
+
 describe('before Polar is set up', () => {
 	it.each(['activate', 'validate', 'deactivate'])('%s only asks Lemon Squeezy', async (action) => {
 		lemon = () => json({

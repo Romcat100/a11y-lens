@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { CHECKOUT_URL_ANNUAL, CHECKOUT_URL_MONTHLY } from '@/lib/checkout';
 
 interface SettingsPanelProps {
 	licenseKey: string;
@@ -10,10 +11,6 @@ interface SettingsPanelProps {
 	activationLimit: number;
 	activationUsage: number;
 }
-
-// Lemon Squeezy checkout URLs
-const CHECKOUT_URL_MONTHLY = 'https://a11ylens.lemonsqueezy.com/checkout/buy/a2c36729-0e49-4a8c-a885-dca86d3553eb?discount=0';
-const CHECKOUT_URL_ANNUAL = 'https://a11ylens.lemonsqueezy.com/checkout/buy/50136f9c-a74b-4ae4-afd2-28eac7f69326?discount=0';
 
 export function SettingsPanel({
 	licenseKey,
@@ -189,7 +186,7 @@ export function SettingsPanel({
 					</div>
 
 					<p class="mt-2 text-center text-[10px] text-text-tertiary">
-						License key sent via email • Use on 3 devices
+						License key available after checkout • Use on 3 devices
 					</p>
 				</div>
 			)}

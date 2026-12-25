@@ -230,7 +230,7 @@ export function useStorage(): UseStorage {
 			return { success: false, error: 'License key is required' };
 		}
 
-		// Activate via Lemon Squeezy API
+		// Activate via the A11y Lens API
 		setIsValidating(true);
 		setValidationError(null);
 

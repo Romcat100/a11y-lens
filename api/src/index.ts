@@ -3,6 +3,7 @@
  *
  * Handles license activation, validation, and deactivation
  * via Polar, falling back to Lemon Squeezy for keys that haven't moved yet.
+ * Also redirects /buy links to the current checkout page.
  */
 
 import type { Env } from './types';
@@ -10,6 +11,7 @@ import { handleActivate } from './routes/activate';
 import { handleValidate } from './routes/validate';
 import { handleDeactivate } from './routes/deactivate';
 import { handleWebhook } from './routes/webhook';
+import { handleBuy } from './routes/buy';
 
 export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
@@ -39,7 +41,8 @@ export default {
 					headers: { 'Content-Type': 'application/json' },
 				});
 			} else {
-				response = new Response('Not Found', { status: 404 });
+				const redirect = method === 'GET' ? handleBuy(path) : null;
+				response = redirect ?? new Response('Not Found', { status: 404 });
 			}
 		} catch (error) {
 			console.error('Unhandled error:', error);

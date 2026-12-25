@@ -11,7 +11,7 @@
 		"test:ui": "vitest --ui",
 		"test:coverage": "vitest --coverage",
 		"test:run": "vitest run",
-		"release": "node scripts/release.js"
+		"release": "node scripts/release.cjs"
 	},
 	"dependencies": {
 		"axe-core": "^4.10.2",

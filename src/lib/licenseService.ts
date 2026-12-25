@@ -2,10 +2,12 @@
  * License Service - API client for license operations
  *
  * Communicates with the A11y Lens API to activate, validate,
- * and deactivate Lemon Squeezy license keys.
+ * and deactivate license keys.
  */
 
-const API_BASE = 'https://a11y-lens-api.romneyben.workers.dev';
+// Some networks block workers.dev, so use our own domain. Versions up to 0.3.0
+// still call a11y-lens-api.romneyben.workers.dev, so keep that address working.
+const API_BASE = 'https://api.a11ylens.com';
 
 export interface ActivationResult {
 	valid: boolean;

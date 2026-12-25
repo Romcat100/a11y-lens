@@ -105,14 +105,15 @@ A11y Lens is built as a Chrome Manifest V3 extension with the following structur
 - `src/sidepanel/App.tsx` - Main application component
 - `src/content/content-script.ts` - Page scanning and highlighting logic
 - `src/background/service-worker.ts` - Extension background process
-- `src/lib/licenseService.ts` - License API client (Lemon Squeezy)
+- `src/lib/licenseService.ts` - License API client
+- `src/lib/checkout.ts` - Checkout links
 - `src/lib/licenseValidator.ts` - Legacy license key validation
 - `vite.config.ts` - Build configuration
 - `api/` - Cloudflare Workers backend for license validation
 
 ## License Key System
 
-A11y Lens uses [Lemon Squeezy](https://www.lemonsqueezy.com/) for payment processing and license management:
+A11y Lens uses [Polar](https://polar.sh) for payment processing and license management:
 
 - Free users get 10 scans per month
 - Pro license keys unlock unlimited scans, custom branded reports, and element screenshots ($12/month or $99/year)
@@ -127,6 +128,7 @@ The `api/` folder contains a Cloudflare Workers backend that checks license keys
 - `POST /api/license/activate` - Activate a license on a new device
 - `POST /api/license/validate` - Validate an existing activation
 - `POST /api/license/deactivate` - Release a device activation
+- `GET /buy/monthly` and `GET /buy/annual` - Redirect to the current checkout page
 
 ## Limitations
 

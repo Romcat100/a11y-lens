@@ -2,6 +2,14 @@
 
 All notable changes to A11y Lens will be documented in this file.
 
+## [0.3.1] - 2026-12-24
+
+### Changed
+- Pro purchases now go through Polar instead of Lemon Squeezy. Existing license keys keep working
+
+### Fixed
+- License activation failing on networks that block `workers.dev`
+
 ## [0.3.0] - 2026-01-20
 
 ### Added

@@ -32,7 +32,7 @@ describe('UpgradeBanner', () => {
 		render(<UpgradeBanner scansRemaining={1} onUpgradeClick={vi.fn()} />);
 
 		const link = screen.getByRole('link', { name: /upgrade to pro/i });
-		expect(link).toHaveAttribute('href', expect.stringContaining('lemonsqueezy.com/checkout'));
+		expect(link).toHaveAttribute('href', 'https://api.a11ylens.com/buy/monthly');
 		expect(link).toHaveAttribute('target', '_blank');
 		expect(link).toHaveAttribute('rel', 'noopener noreferrer');
 	});

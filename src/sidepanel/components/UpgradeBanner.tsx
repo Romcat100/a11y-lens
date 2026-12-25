@@ -1,10 +1,9 @@
+import { CHECKOUT_URL_MONTHLY } from '@/lib/checkout';
+
 interface UpgradeBannerProps {
 	scansRemaining: number;
 	onUpgradeClick: () => void;
 }
-
-// Lemon Squeezy checkout URL for monthly subscription
-const CHECKOUT_URL_MONTHLY = 'https://a11ylens.lemonsqueezy.com/checkout/buy/a2c36729-0e49-4a8c-a885-dca86d3553eb?discount=0';
 
 export function UpgradeBanner({ scansRemaining, onUpgradeClick }: UpgradeBannerProps) {
 	if (scansRemaining > 1) return null;
