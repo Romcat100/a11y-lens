@@ -6,6 +6,10 @@ export interface Env {
 	LEMONSQUEEZY_WEBHOOK_SECRET: string;
 	LEMONSQUEEZY_STORE_ID: string;
 	LEMONSQUEEZY_PRODUCT_ID: string;
+	/** Polar is skipped until this is set */
+	POLAR_ORGANIZATION_ID?: string;
+	/** Override for testing against the Polar sandbox */
+	POLAR_API_BASE?: string;
 	ENVIRONMENT: string;
 }
 
@@ -91,6 +95,24 @@ export interface LemonSqueezyValidateResponse {
 export interface LemonSqueezyDeactivateResponse {
 	deactivated: boolean;
 	error?: string;
+}
+
+/**
+ * Polar API types (only the fields we use)
+ */
+export interface PolarValidateResponse {
+	limit_activations: number | null;
+	expires_at: string | null;
+}
+
+export interface PolarActivationResponse {
+	id: string;
+	license_key: PolarValidateResponse;
+}
+
+export interface PolarErrorResponse {
+	error: string;
+	detail: string;
 }
 
 export interface WebhookPayload {

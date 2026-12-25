@@ -122,7 +122,7 @@ A11y Lens uses [Lemon Squeezy](https://www.lemonsqueezy.com/) for payment proces
 
 ### Backend API
 
-The `api/` folder contains a Cloudflare Workers backend that proxies license operations to Lemon Squeezy:
+The `api/` folder contains a Cloudflare Workers backend that checks license keys with [Polar](https://polar.sh) first, then with Lemon Squeezy for keys that haven't moved to Polar yet:
 
 - `POST /api/license/activate` - Activate a license on a new device
 - `POST /api/license/validate` - Validate an existing activation

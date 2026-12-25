@@ -2,7 +2,7 @@
  * A11y Lens API - Cloudflare Worker
  *
  * Handles license activation, validation, and deactivation
- * via Lemon Squeezy's License API.
+ * via Polar, falling back to Lemon Squeezy for keys that haven't moved yet.
  */
 
 import type { Env } from './types';
@@ -31,7 +31,7 @@ export default {
 			} else if (path === '/api/license/validate' && method === 'POST') {
 				response = await handleValidate(request, env);
 			} else if (path === '/api/license/deactivate' && method === 'POST') {
-				response = await handleDeactivate(request);
+				response = await handleDeactivate(request, env);
 			} else if (path === '/webhooks/lemonsqueezy' && method === 'POST') {
 				response = await handleWebhook(request, env);
 			} else if (path === '/health' && method === 'GET') {

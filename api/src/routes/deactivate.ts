@@ -4,11 +4,13 @@
  * Deactivates a license key instance (when user removes their license).
  */
 
-import type { DeactivateRequest, LicenseResponse } from '../types';
+import type { Env, DeactivateRequest, LicenseResponse } from '../types';
 import { deactivateLicense } from '../lib/lemonsqueezy';
+import { deactivateOnPolar } from '../lib/polar';
 
 export async function handleDeactivate(
-	request: Request
+	request: Request,
+	env: Env
 ): Promise<Response> {
 	// Parse request body
 	let body: DeactivateRequest;
@@ -28,6 +30,12 @@ export async function handleDeactivate(
 	}
 
 	try {
+		const polarResult = await deactivateOnPolar(body.license_key, body.instance_id, env);
+		if (polarResult) {
+			return jsonResponse(polarResult);
+		}
+
+		// Not on Polar yet
 		const result = await deactivateLicense(body.license_key, body.instance_id);
 
 		if (result.deactivated) {

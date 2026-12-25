@@ -6,6 +6,7 @@
 
 import type { Env, ValidateRequest, LicenseResponse } from '../types';
 import { validateLicense } from '../lib/lemonsqueezy';
+import { validateOnPolar } from '../lib/polar';
 
 export async function handleValidate(
 	request: Request,
@@ -25,6 +26,12 @@ export async function handleValidate(
 	}
 
 	try {
+		const polarResult = await validateOnPolar(body.license_key, body.instance_id, env);
+		if (polarResult) {
+			return jsonResponse(polarResult, polarResult.valid ? 200 : 400);
+		}
+
+		// Not on Polar yet
 		const result = await validateLicense(body.license_key, body.instance_id, env);
 
 		if (result.valid && result.license_key) {

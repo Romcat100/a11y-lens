@@ -6,6 +6,13 @@ compatibility_date = "2024-12-29"
 [vars]
 ENVIRONMENT = "development"
 
+# Polar organization ID (Settings > Identifiers). Not a secret.
+# Without this, every license check goes to Lemon Squeezy.
+POLAR_ORGANIZATION_ID = "8c16149e-7a70-4117-b1a2-2381e7fc13d8"
+
+# Uncomment to test against the Polar sandbox. Use the sandbox organization ID with it.
+# POLAR_API_BASE = "https://sandbox-api.polar.sh"
+
 # Production secrets (set via wrangler secret put)
 # LEMONSQUEEZY_API_KEY
 # LEMONSQUEEZY_WEBHOOK_SECRET

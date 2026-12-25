@@ -131,10 +131,11 @@ All messages defined in `src/lib/messages.ts`. Key types:
 
 ## License System
 
-- Keys are UUID format from Lemon Squeezy
+- Keys are UUID format from Lemon Squeezy (kept as-is when they move to Polar)
+- The Worker asks Polar first (`api/src/lib/polar.ts`) and falls back to Lemon Squeezy only for keys Polar doesn't have. Remove the fallback after Lemon Squeezy shuts down on March 31, 2027
 - Validation: 24-hour TTL, 7-day offline grace period
 - API endpoints: `/api/license/activate`, `/validate`, `/deactivate`
-- Activation info displayed: "2/3 devices"
+- Activation info displayed: "2/3 devices" (Lemon Squeezy keys only)
 
 ---
 

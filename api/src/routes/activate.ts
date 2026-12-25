@@ -6,6 +6,7 @@
 
 import type { Env, ActivateRequest, LicenseResponse } from '../types';
 import { activateLicense } from '../lib/lemonsqueezy';
+import { activateOnPolar } from '../lib/polar';
 
 export async function handleActivate(
 	request: Request,
@@ -27,6 +28,12 @@ export async function handleActivate(
 	const instanceName = body.instance_name || 'Chrome Extension';
 
 	try {
+		const polarResult = await activateOnPolar(body.license_key, instanceName, env);
+		if (polarResult) {
+			return jsonResponse(polarResult, polarResult.valid ? 200 : 400);
+		}
+
+		// Not on Polar yet
 		const result = await activateLicense(body.license_key, instanceName, env);
 
 		if (result.activated && result.license_key && result.instance) {
