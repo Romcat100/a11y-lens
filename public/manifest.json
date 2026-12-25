@@ -1,10 +1,14 @@
 {
 	"manifest_version": 3,
 	"name": "A11y Lens",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"description": "Find accessibility violations and export professional reports to share with your team",
 	"homepage_url": "https://a11ylens.com",
-	"permissions": ["storage", "sidePanel", "scripting"],
+	"permissions": [
+		"storage",
+		"sidePanel",
+		"scripting"
+	],
 	"commands": {
 		"_execute_action": {
 			"suggested_key": {
@@ -14,7 +18,9 @@
 			"description": "Open A11y Lens"
 		}
 	},
-	"host_permissions": ["<all_urls>"],
+	"host_permissions": [
+		"<all_urls>"
+	],
 	"content_security_policy": {
 		"extension_pages": "script-src 'self'; object-src 'self'"
 	},
